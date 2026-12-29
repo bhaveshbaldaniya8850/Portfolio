@@ -195,6 +195,12 @@
 .twin-studio button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .twin-frame { flex: 1; min-height: 0; position: relative; }
 .twin-frame iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+.twin-code {
+  position: absolute; inset: 0; margin: 0; padding: 1.2rem 1.4rem; overflow: hidden; display: flex; flex-direction: column-reverse;
+  background: var(--bg); color: var(--accent2); font: 13px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  transition: opacity .5s; pointer-events: none; mask-image: linear-gradient(transparent, #000 45%);
+}
+.twin-code.gone { opacity: 0; }
 .twin-studio.drawing header { position: relative; }
 .twin-studio.drawing header::after {
   content: ''; position: absolute; left: 0; bottom: -2px; height: 3px; width: 30%; background: var(--accent2); animation: twin-draw 1.5s ease-in-out infinite alternate;
@@ -207,4 +213,4 @@
 @media (min-width: 1100px) { .twin-open .twin-studio { right: 420px; } }
 @media (max-width: 1099px) { .twin-studio { z-index: 1110; } }
 @media (max-width: 600px) { .twin-studio header button:not(:last-child) { display: none; } }
-@media (prefers-reduced-motion: reduce) { .twin-studio, .twin-studio.drawing header::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .twin-studio, .twin-studio.drawing header::after { animation: none; } .twin-code { transition: none; } }

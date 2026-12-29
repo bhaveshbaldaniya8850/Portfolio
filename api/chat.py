@@ -334,7 +334,7 @@ class handler(BaseHTTPRequestHandler):
         self.start_stream()
         live, usage = True, {}
         try:
-            for piece in ask_model(BUILD, build_messages(scrub(app[0]), app[1], scrub(app[2])), self.key(), 12_000,
+            for piece in ask_model(BUILD, build_messages(scrub(app[0]), app[1], scrub(app[2])), self.key(), 16_000,
                                    "LOW", models=BUILD_MODELS):
                 if isinstance(piece, str):
                     self.send({"t": "text", "text": piece})

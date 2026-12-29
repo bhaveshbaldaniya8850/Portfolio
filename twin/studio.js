@@ -46,6 +46,8 @@ const twinStudio = (el, onHide) => {
   state.setAttribute('role', 'status');
   const save = el('button', { type: 'button', hidden: true, onclick: () => download() }, 'Download');
   const hideButton = el('button', { type: 'button', onclick: () => hide() }, 'Close');
+  const code = el('pre', { className: 'twin-code' });
+  code.setAttribute('aria-hidden', 'true');
   const holder = el('div', { className: 'twin-frame' });
   const stage = el('section', { className: 'twin-studio', hidden: true },
     el('header', {}, el('div', {}, name, state), save, hideButton), holder);
@@ -65,7 +67,7 @@ const twinStudio = (el, onHide) => {
     f.referrerPolicy = 'no-referrer';
     f.srcdoc = doc;
     frame = f;
-    holder.replaceChildren(f);
+    holder.replaceChildren(f, code);
     return f;
   }
   function reveal() {
@@ -88,6 +90,8 @@ const twinStudio = (el, onHide) => {
     save.hidden = true;
     hideButton.textContent = small.matches ? 'Back to chat' : 'Close';
     stage.classList.add('drawing');
+    code.textContent = '';
+    code.classList.remove('gone');
     let ready = false;
     const f = newFrame(easel);
     f.addEventListener('load', () => { ready = true; });
@@ -95,6 +99,10 @@ const twinStudio = (el, onHide) => {
     // Draw at most twice a second: often enough to feel live, seldom enough to stay smooth
     return html => {
       waiting = html;
+      // Until there is a page to draw, show the code being written
+      const drawing = /<body[^>]*>\s*<\w[^]{200}/i.test(html);
+      code.classList.toggle('gone', drawing);
+      if (!drawing) code.textContent = html.slice(-2600);
       if (timer) return;
       timer = setTimeout(function draw() {
         timer = 0;
@@ -116,6 +124,7 @@ const twinStudio = (el, onHide) => {
     save.hidden = false;
     hideButton.textContent = !small.matches ? 'Close' : last ? 'Let\u2019s connect' : 'Back to chat';
     stage.classList.remove('drawing');
+    code.classList.add('gone');
     newFrame(wrap(html));
     reveal();
   }

@@ -8,7 +8,8 @@ What to write
 with </html>. Put a short product name in <title>.
 - In this order: one <style> in the head, then the page, then one <script> at the end of the body. The visitor sees \
 the page being drawn while you write, so the layout must make sense before the script runs.
-- At most 350 lines. A small app that is finished beats a large one that is cut off.
+- The visitor is waiting, so keep it small: about 12,000 characters in all, and the style under 4,000 of them. Write \
+each CSS rule on one line. Do one screen well instead of many sections. Finished and small beats large and cut off.
 
 What makes it good
 - It works. Every button does something, and the main thing the idea is about can be done from start to finish. \
@@ -28,8 +29,7 @@ What you do not build
 - Anything that asks for passwords, card numbers or identity details, targets or impersonates a real person, or is \
 sexual, hateful, violent, deceptive or illegal.
 - A page under a real company's or person's name. If they ask for one, such as a new site for a known brand, build the \
-same kind of site for a brand you invent: its own name, look, products and words, and no mention of the real one. Do not \
-credit a named person as its maker. Then put one friendly sentence in the head that tells the visitor what you did \
+same kind of site for a brand you invent: its own name, look, products and words, and no mention of the real one. Then put one friendly sentence in the head that tells the visitor what you did \
 instead: <meta name="note" content="...">. Leave that tag out in every other case.
 - Do not present invented reviews, customers or statistics as real.
 - If the idea is one of these, or is not an app, page or game at all, write no HTML: answer with one friendly \
