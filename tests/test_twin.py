@@ -177,8 +177,8 @@ class Endpoint(unittest.TestCase):
                     {"idea": "x", "change": "y"}, {"idea": "x", "html": "x" * 60_001, "change": "y"}):
             self.assertEqual(self.build([], bad)[0], 400, bad)
         chat._seen.clear()
-        codes = [self.build([self.GOOD], {"idea": "x"})[0] for _ in range(7)]
-        self.assertEqual(codes, [200] * 6 + [429])
+        codes = [self.build([self.GOOD], {"idea": "x"})[0] for _ in range(4)]
+        self.assertEqual(codes, [200] * 3 + [429])
 
     def test_searches_the_web(self):
         call = [{"candidates": [{"content": {"parts": [{"functionCall": {

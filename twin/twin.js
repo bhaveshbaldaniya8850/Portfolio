@@ -533,24 +533,43 @@
     clearSpot();
     if (!target) return;
     if (button) { spotButton = button; button.classList.add('on'); if (!wide.matches) panel.classList.add('peek'); }
-    // The page fades sections in as they scroll into view: show this one now
-    target.closest('.fade-in')?.classList.add('visible');
-    target.querySelectorAll('.fade-in').forEach(n => n.classList.add('visible'));
-    const tall = target.offsetHeight > innerHeight * .7;
-    target.scrollIntoView({ block: tall ? 'start' : 'center', behavior: calm.matches ? 'auto' : 'smooth' });
-    spotTimer = setTimeout(() => {
-      const r = target.getBoundingClientRect();
+    // The page fades sections in as they scroll into view: show them now, so a long scroll isn't blank
+    document.querySelectorAll('.fade-in').forEach(n => n.classList.add('visible'));
+    // Bring it into the part of the screen that nothing covers. Jump most of a long way, then glide.
+    const top = (document.querySelector('nav')?.offsetHeight || 0) + 24;
+    const cover = tourCard || (panel.classList.contains('peek') ? panel : null);
+    const room = innerHeight - 24 - (cover ? cover.offsetHeight + 24 : 0) - top;
+    const r = target.getBoundingClientRect();
+    const to = Math.max(0, r.top + scrollY - top - Math.max(0, (room - r.height) / 2));
+    const near = innerHeight * .8;
+    if (Math.abs(to - scrollY) > near) scrollTo({ top: to - Math.sign(to - scrollY) * near, behavior: 'instant' });
+    scrollTo({ top: to, behavior: calm.matches ? 'instant' : 'smooth' });
+    // Light it up once the page has stopped moving, however long this browser takes
+    let last = -1, still = 0, tries = 0;
+    const settle = () => {
+      const now = target.getBoundingClientRect().top;
+      still = Math.abs(now - last) < 1 ? still + 1 : 0;
+      last = now;
+      if (still < 3 && ++tries < 50) { spotTimer = setTimeout(settle, 60); return; }
       spot = el('div', { className: 'twin-spot' });
-      Object.assign(spot.style, { left: r.left + scrollX - 10 + 'px', top: r.top + scrollY - 10 + 'px', width: r.width + 20 + 'px', height: r.height + 20 + 'px' });
+      spotted = target;
+      placeSpot();
       document.body.append(spot);
-      spotTimer = setTimeout(() => spot?.classList.add('rest'), 3500);
-    }, 700);
+      // On the tour the light stays until the next stop
+      if (!tourCard) spotTimer = setTimeout(() => spot?.classList.add('rest'), 3500);
+    };
+    spotTimer = setTimeout(settle, 60);
   }
-  addEventListener('resize', () => { if (spot) clearSpot(); });
+  let spotted = null;
+  function placeSpot() {
+    const r = spotted.getBoundingClientRect();
+    Object.assign(spot.style, { left: r.left + scrollX - 10 + 'px', top: r.top + scrollY - 10 + 'px', width: r.width + 20 + 'px', height: r.height + 20 + 'px' });
+  }
+  addEventListener('resize', () => { if (spot) placeSpot(); });
 
   // ------------------------------------------------------------ the tour (no model needed)
   const STOPS = [
-    ['#experience .exp-card', 'Logixal', 'This is where I work. I took an AI product from proof of concept to production as the only engineer, then led a small team.'],
+    ['#experience .exp-bullets li', 'Sole engineer', 'Logixal is where I work. I took an AI product from proof of concept to production as the only engineer, then led a small team.'],
     ['#experience .exp-bullets li', 'multimodal RAG', 'Shoppers talk to this one. It finds the right product among more than 30,000 in under a second.'],
     ['#experience .exp-bullets li', '45 minutes', 'My favourite number on this page: a sync that took 45 minutes now takes 30 seconds.'],
     ['#projects .project-card', 'Road Bot', 'A change of pace. This robot planned its own path and ranked 18th in India.'],

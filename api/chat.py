@@ -47,10 +47,10 @@ MAX_CHAT, MAX_JOB, MAX_TURNS, MAX_BODY = 600, 6000, 8, 40_000
 
 # Limits per visitor and overall. They live in memory, so each running copy of the function
 # counts on its own. Google's own limits are the hard stop.
-LIMITS = [(60, 8), (86_400, 60)]
-DAILY_TOTAL = 600
+LIMITS = [(60, 8), (86_400, 30)]
+DAILY_TOTAL = 150
 # The dearer extras have daily limits of their own: (per visitor, overall)
-EXTRA_LIMITS = {"build": (6, 60), "search": (15, 100)}
+EXTRA_LIMITS = {"build": (3, 6), "search": (5, 20)}
 _seen = defaultdict(deque)
 
 
