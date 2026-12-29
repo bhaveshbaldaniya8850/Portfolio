@@ -87,7 +87,7 @@ NOTES = [
          proof=("#projects .project-card", "Conversational Shopping"), ask="Tell me about your shopping agent"),
     dict(id="projects", title="My projects at a glance",
          text="My projects include PersonaVerseAI, a platform where AI personas debate, judge pitches and mentor; "
-              "a shopping agent you talk to; a document assistant that cites its sources; hand-sign computer "
+              "the PRIDE Mobility chatbot, my main project at Logixal; a shopping agent you talk to; a document assistant that cites its sources; hand-sign computer "
               "control; an autonomous road robot; and a book barter site.",
          words="project projects portfolio made built all list overview best work show",
          proof=("#projects .section-head", ""), ask="Which projects have you made?"),
@@ -100,6 +100,15 @@ NOTES = [
          words="project projects personaverse personaverseai persona verse personas simulation debate boardroom vc pitch "
                "investor mentor startup founder side product multi-agent agents security injection guardrail defence defense next.js",
          proof=("#projects .project-card", "Persona"), ask="What is PersonaVerseAI?"),
+    dict(id="pride", title="PRIDE Mobility, my main project at Logixal",
+         text="My main project at Logixal is a generative AI chatbot for Pride Mobility's dealer portal. "
+              "Distributors discover products, get recommendations and place orders in conversation, backed by "
+              "services connected to the enterprise catalogue and ordering systems. I used LLMs, Python, FastAPI "
+              "and REST APIs. The portal is at pridemobility365.com, but the chatbot is only there for signed-in "
+              "dealers. For its results, ask the real me.",
+         words="project projects pride mobility pridemobility365 dealer distributor portal b2b chatbot order ordering "
+               "logixal biggest major main contribution client enterprise catalog",
+         proof=("#projects .project-card", "PRIDE"), ask="What did you build for PRIDE Mobility?"),
     dict(id="docs", title="A document assistant that cites its sources",
          text="I built a multi-document RAG assistant that gives source citations and re-ranks individual "
               "chunks. It can be used on legal, HR, healthcare and enterprise knowledge bases, and is made with "
