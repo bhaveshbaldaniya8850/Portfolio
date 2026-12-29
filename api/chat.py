@@ -1,6 +1,7 @@
 """POST /api/chat: the AI twin. Streams one JSON object per line.
 
 {"t":"guard"}   what the guard thought       {"t":"recall"}  the notes found, with scores
+{"t":"why"}     why the model failed, previews only
 {"t":"text"}    a piece of the answer        {"t":"done"}    timing, tokens, cost, follow-ups
 
 Settings, all optional: TWIN_MODEL, AI_GATEWAY_API_KEY (Vercel supplies a token without it).
@@ -137,7 +138,12 @@ class handler(BaseHTTPRequestHandler):
             return
         except Exception as e:
             # Log the kind of failure only, never what the visitor wrote.
-            print(f"twin: model unavailable: {type(e).__name__} {getattr(e, 'status_code', '')}", file=sys.stderr)
+            why = f"{type(e).__name__} {getattr(e, 'status_code', '')}".strip()
+            body = getattr(e, "body", None)
+            detail = (body.get("error") or body) if isinstance(body, dict) else e
+            print(f"twin: model unavailable: {why}", file=sys.stderr, flush=True)
+            if os.environ.get("VERCEL_ENV") == "preview":  # the full reason, on preview sites only
+                self.send({"t": "why", "why": why, "detail": str(detail)[:500]})
             live = False
             if not said:
                 self.send({"t": "text", "text": from_notes(hits, trick, match, question)})
