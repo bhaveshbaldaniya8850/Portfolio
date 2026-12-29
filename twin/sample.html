@@ -11,7 +11,7 @@ body { font: 16px/1.5 Georgia, 'Times New Roman', serif; background: var(--paper
 .sky p { margin-top: 8px; color: #b9c9bb; }
 .ring { display: block; width: 100%; max-width: 620px; height: auto; margin: 8px auto 0; }
 .ring text { font: 15px Georgia, serif; fill: var(--paper); text-anchor: middle; }
-.ring .sum { font-size: 13px; fill: #f0a77f; }
+.ring .sum { font-size: 13px; fill: #f0a77f; stroke: var(--night); stroke-width: 7; paint-order: stroke; }
 .ring path { fill: none; stroke: var(--ember); stroke-width: 2.5; stroke-dasharray: 6 7; animation: walk 1.2s linear infinite; }
 @keyframes walk { to { stroke-dashoffset: -13; } }
 @media (prefers-reduced-motion: reduce) { .ring path { animation: none; } }

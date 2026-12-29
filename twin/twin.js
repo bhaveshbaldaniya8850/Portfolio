@@ -347,7 +347,7 @@
         app = { idea, html, changes: change ? [...before.changes, change] : [], title: (doc.title || 'Your app').trim().slice(0, 60) };
         finished(html, done.ms);
         const left = CHANGES - app.changes.length;
-        studio.show(html, app.title, 'A demo by Bhavesh\u2019s AI twin. Only you can see it.');
+        studio.show(html, app.title, 'A demo by Bhavesh\u2019s AI twin. Only you can see it.', !left);
         messages.push({ role: 'user', content: change ? 'Change the app: ' + change : 'Build me an app: ' + idea },
           { role: 'assistant', content: `(I ${change ? 'changed' : 'built'} a small demo app called "${app.title}" and showed it.)` });
         answer.textContent = !change ? `Meet ${app.title}. Go on, try it. Then tell me what to change.`

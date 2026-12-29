@@ -86,6 +86,7 @@ const twinStudio = (el, onHide) => {
     name.textContent = label;
     say('Reading the idea');
     save.hidden = true;
+    hideButton.textContent = small.matches ? 'Back to chat' : 'Close';
     stage.classList.add('drawing');
     let ready = false;
     const f = newFrame(easel);
@@ -103,7 +104,9 @@ const twinStudio = (el, onHide) => {
       }, 450);
     };
   }
-  function show(html, label, note) {
+  // On a small screen the stage covers the chat, so its button says where it leads
+  const small = matchMedia('(max-width: 1099px)');
+  function show(html, label, note, last = false) {
     clearTimeout(timer);
     timer = 0;
     current = html;
@@ -111,6 +114,7 @@ const twinStudio = (el, onHide) => {
     name.textContent = label;
     say(note);
     save.hidden = false;
+    hideButton.textContent = !small.matches ? 'Close' : last ? 'Let\u2019s connect' : 'Back to chat';
     stage.classList.remove('drawing');
     newFrame(wrap(html));
     reveal();
