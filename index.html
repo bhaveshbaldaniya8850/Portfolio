@@ -3,8 +3,35 @@
 
 <head>
   <meta charset="UTF-8">
+  <script src="/theme/theme.js"></script>
+  <link rel="stylesheet" href="/theme/theme.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bhavesh Baldaniya — AI Systems Engineer</title>
+  <title>Bhavesh Baldaniya — GenAI Engineer</title>
+  <meta name="description" content="GenAI Engineer based in Mumbai. I take production-grade AI systems from client proof of concept to production: RAG pipelines, multi-agent orchestration, and AI APIs.">
+  <link rel="canonical" href="https://bhaveshbaldaniyaportfolio.vercel.app/">
+
+  <!-- Link previews (LinkedIn, WhatsApp, X, Slack) -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bhaveshbaldaniyaportfolio.vercel.app/">
+  <meta property="og:site_name" content="Bhavesh Baldaniya">
+  <meta property="og:title" content="Bhavesh Baldaniya — GenAI Engineer">
+  <meta property="og:description" content="GenAI Engineer based in Mumbai. I take production-grade AI systems from client proof of concept to production: RAG pipelines, multi-agent orchestration, and AI APIs.">
+  <meta property="og:image" content="https://bhaveshbaldaniyaportfolio.vercel.app/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Bhavesh Baldaniya, GenAI Engineer. RAG pipelines, multi-agent orchestration, and AI APIs, from client proof of concept to production.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bhavesh Baldaniya — GenAI Engineer">
+  <meta name="twitter:description" content="GenAI Engineer based in Mumbai. I take production-grade AI systems from client proof of concept to production: RAG pipelines, multi-agent orchestration, and AI APIs.">
+  <meta name="twitter:image" content="https://bhaveshbaldaniyaportfolio.vercel.app/og-image.png">
+  <meta name="twitter:image:alt" content="Bhavesh Baldaniya, GenAI Engineer. RAG pipelines, multi-agent orchestration, and AI APIs, from client proof of concept to production.">
+
+  <!-- Vercel Web Analytics: the script returns 404 until analytics is enabled in Vercel and the site is redeployed -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
   <link
     href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=DM+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap"
     rel="stylesheet">
@@ -808,6 +835,11 @@
       gap: 1rem;
     }
 
+    /* An odd last card fills its row */
+    .project-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
     .project-card:hover {
       border-color: var(--border-accent);
       transform: translateY(-2px);
@@ -914,127 +946,6 @@
       font-size: 0.7rem;
       color: var(--muted);
       letter-spacing: 0.04em;
-    }
-
-    /* GAP ANALYSIS — ROADMAP */
-    #roadmap {
-      padding: 7rem 0;
-      border-top: 1px solid var(--border);
-    }
-
-    .roadmap-intro {
-      font-size: 0.95rem;
-      color: var(--muted);
-      max-width: 640px;
-      line-height: 1.8;
-      margin-bottom: 3rem;
-    }
-
-    .roadmap-intro strong {
-      color: var(--text);
-    }
-
-    .gap-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-      margin-bottom: 2rem;
-    }
-
-    .gap-card {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.8rem;
-    }
-
-    .gap-card.urgent {
-      border-color: rgba(255, 107, 74, 0.3);
-    }
-
-    .gap-card.medium {
-      border-color: rgba(255, 200, 50, 0.2);
-    }
-
-    .gap-card.strong {
-      border-color: rgba(0, 212, 170, 0.3);
-    }
-
-    .gap-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.1em;
-      margin-bottom: 0.7rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .gap-label.urgent {
-      color: var(--accent3);
-    }
-
-    .gap-label.medium {
-      color: #ffc832;
-    }
-
-    .gap-label.strong {
-      color: var(--accent2);
-    }
-
-    .gap-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .gap-dot.urgent {
-      background: var(--accent3);
-    }
-
-    .gap-dot.medium {
-      background: #ffc832;
-    }
-
-    .gap-dot.strong {
-      background: var(--accent2);
-    }
-
-    .gap-card h3 {
-      font-family: var(--font-display);
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 0.8rem;
-      letter-spacing: -0.01em;
-    }
-
-    .gap-card p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      line-height: 1.7;
-      margin-bottom: 1rem;
-    }
-
-    .gap-card p strong {
-      color: var(--text);
-    }
-
-    .resource-link {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--accent);
-      text-decoration: none;
-      letter-spacing: 0.04em;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: opacity 0.2s;
-    }
-
-    .resource-link:hover {
-      opacity: 0.7;
     }
 
     /* CONTACT */
@@ -1289,10 +1200,6 @@
         gap: 1rem;
       }
 
-      .gap-grid {
-        grid-template-columns: 1fr;
-      }
-
       .contact-inner {
         grid-template-columns: 1fr;
         gap: 2.5rem;
@@ -1321,8 +1228,7 @@
       }
 
       .skills-grid,
-      .ach-grid,
-      .gap-grid {
+      .ach-grid {
         grid-template-columns: 1fr;
       }
 
@@ -1398,10 +1304,13 @@
       <li><a href="#skills">// skills</a></li>
       <li><a href="#experience">// work</a></li>
       <li><a href="#projects">// projects</a></li>
-      <!-- <li><a href="#roadmap">// roadmap</a></li> -->
       <li><a href="#contact">// contact</a></li>
     </ul>
     <div class="nav-right" style="display: flex; align-items: center; gap: 1rem;">
+      <button class="theme-switch" type="button" aria-label="Switch theme">
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2z"/></svg>
+      </button>
       <a href="mailto:bhaveshbaldaniya8850@gmail.com" class="nav-cta">Let's Connect →</a>
       <button class="mobile-menu-btn" aria-label="Toggle Menu">
         <span></span><span></span><span></span>
@@ -1419,11 +1328,11 @@
             Bhavesh<br>
             <span class="highlight">Baldaniya</span>
           </h1>
-          <p class="hero-title">AI SYSTEMS ENGINEER · <span>GENAI BUILDER</span> · INNOVATOR</p>
+          <p class="hero-title">GENAI ENGINEER · <span>RAG &amp; AGENTS</span> · CLIENT DELIVERY</p>
           <p class="hero-desc">
             I build <strong>production-grade AI systems</strong> that actually ship — multimodal RAG pipelines,
-            multi-agent orchestration, and high-throughput AI APIs serving <strong>1,000+ req/min</strong>. Generative
-            AI is my craft, systems thinking is my edge.
+            multi-agent orchestration, and high-throughput AI APIs serving <strong>1,000+ req/min</strong>. I take
+            them <strong>from client proof of concept to production</strong>.
           </p>
           <div class="hero-actions">
             <a href="#projects" class="btn-primary">View My Work →</a>
@@ -1431,7 +1340,7 @@
           </div>
           <div class="hero-stats">
             <div class="stat-item">
-              <div class="num">2<span>+</span></div>
+              <div class="num" id="exp-years">2<span>+</span></div>
               <div class="label">YRS EXPERIENCE</div>
             </div>
             <div class="stat-item">
@@ -1440,7 +1349,7 @@
             </div>
             <div class="stat-item">
               <div class="num">70<span>%</span></div>
-              <div class="label">OPS AUTOMATED</div>
+              <div class="label">LOWER SUPPORT VOLUME</div>
             </div>
             <div class="stat-item">
               <div class="num">18<span>th</span></div>
@@ -1481,11 +1390,11 @@
       </div>
       <div class="about-grid">
         <div class="about-text fade-in">
-          <p>I'm an AI Systems Engineer based in Mumbai with a rare combination of <strong>deep technical
+          <p>I'm a GenAI Engineer based in Mumbai with a rare combination of <strong>deep technical
               execution</strong> and <strong>entrepreneurial product thinking</strong>. I don't just integrate AI APIs —
-            I architect systems that transform business operations at scale.</p>
+            I architect the systems around them, demo them to clients, and stay with them through production.</p>
           <p>My work spans the full AI stack: from designing <strong>multi-agent LangGraph workflows</strong> that
-            replace entire support teams, to building <strong>sub-second FAISS-powered recommendation engines</strong>
+            cut human support volume by 70%, to building <strong>sub-second FAISS-powered recommendation engines</strong>
             that sync 30K+ products in 30 seconds instead of 45 minutes.</p>
           <p>I'm driven by the belief that <strong>the best AI systems feel invisible</strong> — they just work, at
             scale, reliably. I build those systems.</p>
@@ -1536,6 +1445,14 @@
               </div>
             </div>
             <div class="timeline-item">
+              <div class="tl-dot orange"></div>
+              <div>
+                <div class="tl-year">MAR 2022</div>
+                <div class="tl-title">AWS Cloud Technical Essentials</div>
+                <div class="tl-sub">Amazon Web Services, via Coursera</div>
+              </div>
+            </div>
+            <div class="timeline-item">
               <div class="tl-dot green"></div>
               <div>
                 <div class="tl-year">2019 — 2022</div>
@@ -1573,22 +1490,26 @@
             <span class="stag">OpenAI GPT</span><span class="stag">Claude</span><span class="stag">Gemini</span>
             <span class="stag">Llama</span><span class="stag">Mistral</span><span class="stag">Grok</span>
             <span class="stag">HuggingFace</span><span class="stag">YOLO</span>
+            <span class="stag">LangGraph</span><span class="stag">LangChain</span><span class="stag">LlamaIndex</span>
           </div>
         </div>
         <div class="skill-card fade-in">
           <span class="skill-icon">🔧</span>
-          <h3>Backend Engineering</h3>
+          <h3>Backend &amp; Frontend</h3>
           <div class="skill-tags">
             <span class="stag">Python</span><span class="stag">FastAPI</span><span class="stag">Django</span>
             <span class="stag">Node.js</span><span class="stag">REST APIs</span>
             <span class="stag">Microservices</span><span class="stag">Async</span>
+            <span class="stag">WebSockets</span><span class="stag">Celery</span>
+            <span class="stag">React</span><span class="stag">Next.js</span><span class="stag">TypeScript</span>
+            <span class="stag">Streamlit</span>
           </div>
         </div>
         <div class="skill-card fade-in">
           <span class="skill-icon">🔍</span>
           <h3>Vector Search & Retrieval</h3>
           <div class="skill-tags">
-            <span class="stag">FAISS</span><span class="stag">Pinecone</span><span class="stag">Embeddings</span>
+            <span class="stag">FAISS</span><span class="stag">Pinecone</span><span class="stag">ChromaDB</span><span class="stag">Embeddings</span>
             <span class="stag">Hybrid Search</span><span class="stag">Re-ranking</span>
             <span class="stag">Semantic Search</span><span class="stag">Metadata Filtering</span>
           </div>
@@ -1600,13 +1521,15 @@
             <span class="stag">MongoDB</span><span class="stag">SQL</span><span class="stag">Redis</span>
             <span class="stag">Docker</span><span class="stag">Linux</span>
             <span class="stag">Git</span><span class="stag">CI/CD</span>
+            <span class="stag">PostgreSQL</span><span class="stag">Supabase</span>
+            <span class="stag">Elasticsearch</span><span class="stag">AWS</span>
           </div>
         </div>
         <div class="skill-card fade-in">
           <span class="skill-icon">📊</span>
           <h3>AI Observability</h3>
           <div class="skill-tags">
-            <span class="stag">Langfuse</span><span class="stag">Token Optimization</span>
+            <span class="stag">Langfuse</span><span class="stag">LangSmith</span><span class="stag">Token Optimization</span>
             <span class="stag">Hallucination Mitigation</span>
             <span class="stag">Model Monitoring</span><span class="stag">Eval Datasets</span>
           </div>
@@ -1632,10 +1555,14 @@
           <span class="exp-period">FEB 2024 — PRESENT</span>
         </div>
         <ul class="exp-bullets">
+          <li><strong>Sole engineer from proof of concept to MVP to production</strong>, owning architecture,
+            development, testing, deployment, and monitoring. After the MVP, informally led a team of 4–6 engineers.</li>
+          <li>Worked with 10+ cross-functional teams and <strong>presented demos and proofs of concept directly to
+              clients</strong>.</li>
           <li>Architected a <strong>multimodal RAG system</strong> integrating OpenAI, ElevenLabs, and vector search
             enabling conversational product discovery across 30,000+ e-commerce SKUs.</li>
           <li>Designed a <strong>multi-agent orchestration architecture</strong> using LangGraph, automating
-            recommendation, inventory, and checkout workflows — reducing human support operations by 70%.</li>
+            recommendation, inventory, and checkout workflows — cutting human support volume by 70%.</li>
           <li>Built a <strong>high-performance recommendation engine</strong> with FAISS + FastAPI serving 1,000+ API
             requests/minute, cutting product sync latency from 45 minutes to 30 seconds.</li>
           <li>Implemented <strong>Model Context Protocol (MCP)</strong> integrations enabling standardized LLM
@@ -1644,9 +1571,11 @@
             evaluation datasets to reduce hallucination rates in production.</li>
           <li>Improved retrieval accuracy via <strong>hybrid vector + metadata filtering</strong> enabling context-aware
             multilingual search.</li>
+          <li>Shipped <strong>React chat interfaces and Streamlit dashboards</strong> giving non-technical stakeholders
+            direct access to AI workflows.</li>
         </ul>
         <div class="metric-pills">
-          <span class="metric-pill">↑ 70% ops automated</span>
+          <span class="metric-pill">↓ 70% support volume</span>
           <span class="metric-pill">30K+ SKUs</span>
           <span class="metric-pill">1,000+ req/min</span>
           <span class="metric-pill">45min → 30sec sync</span>
@@ -1657,18 +1586,42 @@
         <div class="exp-header">
           <div>
             <div class="exp-company">PRIDE Mobility — B2B AI Chatbot</div>
-            <div class="exp-role">GenAI Engineer (Project)</div>
+            <div class="exp-role">GenAI Engineer · My main project at Logixal</div>
           </div>
           <span class="exp-period">2024</span>
         </div>
         <ul class="exp-bullets">
-          <li>Designed and deployed a <strong>Generative AI chatbot</strong> enabling B2B distributors to discover
-            products and place orders through conversational interfaces.</li>
-          <li>Implemented <strong>LLM-powered product discovery</strong> and recommendation workflows integrated with
-            backend APIs.</li>
-          <li>Built scalable <strong>FastAPI + Python backend services</strong> integrating enterprise product catalogs
-            and ordering systems.</li>
+          <li>Designed and deployed a <strong>Generative AI chatbot</strong> for the dealer portal of Pride Mobility, a maker
+            of power chairs, scooters, and lift recliners. Distributors find products and place orders by asking in plain
+            language.</li>
+          <li>Built the <strong>LLM-powered product discovery and recommendation workflows</strong> that turn a dealer's
+            question into matching products, integrated with backend APIs.</li>
+          <li>Built the <strong>FastAPI + Python backend services</strong> that connect the chatbot to the enterprise
+            product catalog and ordering systems.</li>
         </ul>
+        <div class="project-links" style="margin-top:1.5rem">
+          <a href="https://www.pridemobility365.com" target="_blank" class="project-link">Dealer portal (chatbot requires sign-in) →</a>
+        </div>
+      </div>
+
+      <div class="exp-card fade-in">
+        <div class="exp-header">
+          <div>
+            <div class="exp-company">PersonaVerseAI</div>
+            <div class="exp-role">Personal Project</div>
+          </div>
+          <span class="exp-period">LIVE BETA</span>
+        </div>
+        <ul class="exp-bullets">
+          <li>Built a <strong>multi-agent simulation platform</strong> running up to 5 concurrent AI personas across
+            boardroom debates, VC pitch simulations with investment-probability scoring, and 1:1 mentorship.</li>
+          <li>Designed a <strong>4-layer prompt-injection defense</strong>: input sanitization, a risk-scoring classifier,
+            prompt isolation, and output validation.</li>
+          <li>Built with <strong>Next.js, TypeScript, Supabase, and Redis</strong> on Gemini 2.5 and GPT-4o.</li>
+        </ul>
+        <div class="project-links" style="margin-top:1.5rem">
+          <a href="https://beta.personaverseai.com" target="_blank" class="project-link">Live site →</a>
+        </div>
       </div>
 
       <div class="exp-card fade-in">
@@ -1699,20 +1652,36 @@
       <div class="projects-grid">
         <div class="project-card fade-in">
           <span class="project-num">PROJECT 01</span>
-          <div class="project-title">Multi-Agent AI E-Commerce Platform</div>
-          <p class="project-desc">Distributed agent-to-agent architecture coordinating recommendation, inventory, and
-            notification agents for autonomous AI-driven customer journeys. Built with LangGraph orchestration.</p>
+          <div class="project-title">PersonaVerseAI</div>
+          <p class="project-desc">Multi-agent platform where AI personas rehearse interviews, investor pitches and big
+            decisions with you. Runs up to 5 personas at once in boardroom debates and scored VC pitch simulations, with a
+            4-layer prompt-injection defense.</p>
           <div class="project-tech">
-            <span class="stag">LangGraph</span><span class="stag">Python</span><span class="stag">FastAPI</span><span
-              class="stag">MongoDB</span>
+            <span class="stag">Next.js</span><span class="stag">TypeScript</span><span class="stag">Supabase</span><span
+              class="stag">Gemini 2.5</span><span class="stag">GPT-4o</span><span class="stag">Redis</span>
           </div>
           <div class="project-links">
-            <a href="https://github.com/bhaveshbaldaniya8850" target="_blank" class="project-link">GitHub →</a>
+            <a href="https://beta.personaverseai.com" target="_blank" class="project-link">Live site →</a>
           </div>
         </div>
 
         <div class="project-card fade-in">
           <span class="project-num">PROJECT 02</span>
+          <div class="project-title">PRIDE Mobility B2B AI Chatbot</div>
+          <p class="project-desc">Generative AI chatbot for Pride Mobility's dealer portal, and my main project at Logixal.
+            Distributors discover products, get recommendations and place orders in conversation, backed by services
+            connected to the enterprise catalog and ordering systems.</p>
+          <div class="project-tech">
+            <span class="stag">LLMs</span><span class="stag">Python</span><span class="stag">FastAPI</span><span
+              class="stag">REST APIs</span>
+          </div>
+          <div class="project-links">
+            <a href="https://www.pridemobility365.com" target="_blank" class="project-link">Dealer portal (sign-in required) →</a>
+          </div>
+        </div>
+
+        <div class="project-card fade-in">
+          <span class="project-num">PROJECT 03</span>
           <div class="project-title">MCP-Based Conversational Shopping App</div>
           <p class="project-desc">AI-powered shopping system enabling product browsing and purchasing directly through
             conversational interfaces using LLM tool-calling and Model Context Protocol (MCP).</p>
@@ -1720,27 +1689,21 @@
             <span class="stag">MCP</span><span class="stag">OpenAI</span><span class="stag">FastAPI</span><span
               class="stag">Python</span>
           </div>
-          <div class="project-links">
-            <a href="https://github.com/bhaveshbaldaniya8850" target="_blank" class="project-link">GitHub →</a>
-          </div>
-        </div>
-
-        <div class="project-card fade-in">
-          <span class="project-num">PROJECT 03</span>
-          <div class="project-title">Incremental Recommendation Engine</div>
-          <p class="project-desc">Scalable ML recommendation system generating "People Also Viewed" and "Frequently
-            Bought Together" insights using FAISS-based vector similarity search. Serves 1,000+ RPM.</p>
-          <div class="project-tech">
-            <span class="stag">FAISS</span><span class="stag">Python</span><span class="stag">FastAPI</span><span
-              class="stag">Redis</span>
-          </div>
-          <div class="project-links">
-            <a href="https://github.com/bhaveshbaldaniya8850" target="_blank" class="project-link">GitHub →</a>
-          </div>
         </div>
 
         <div class="project-card fade-in">
           <span class="project-num">PROJECT 04</span>
+          <div class="project-title">AI Document &amp; Knowledge Assistant</div>
+          <p class="project-desc">Multi-document RAG assistant with source citations and chunk-level re-ranking, usable
+            across legal, HR, healthcare, and enterprise knowledge bases.</p>
+          <div class="project-tech">
+            <span class="stag">LlamaIndex</span><span class="stag">ChromaDB</span><span class="stag">FastAPI</span><span
+              class="stag">React</span>
+          </div>
+        </div>
+
+        <div class="project-card fade-in">
+          <span class="project-num">PROJECT 05</span>
           <div class="project-title">Gesture & Sign Language Recognition</div>
           <p class="project-desc">Real-time computer vision application using OpenCV and MediaPipe to detect hand
             gestures and sign language, translating them into system commands and screen controls.</p>
@@ -1748,13 +1711,10 @@
             <span class="stag">OpenCV</span><span class="stag">MediaPipe</span><span class="stag">Python</span><span
               class="stag">PyAutoGUI</span>
           </div>
-          <div class="project-links">
-            <a href="https://github.com/bhaveshbaldaniya8850" target="_blank" class="project-link">GitHub →</a>
-          </div>
         </div>
 
         <div class="project-card fade-in">
-          <span class="project-num">PROJECT 05</span>
+          <span class="project-num">PROJECT 06</span>
           <div class="project-title">Functional Road Bot — IIT Bombay eYantra</div>
           <p class="project-desc">Raspberry Pi autonomous robot performing path planning and computer vision tasks.
             Achieved 18th rank nationwide in the IIT Bombay eYantra 2023 robotics competition.</p>
@@ -1762,13 +1722,10 @@
             <span class="stag">Raspberry Pi</span><span class="stag">Elixir</span><span class="stag">OpenCV</span><span
               class="stag">Linux</span>
           </div>
-          <div class="project-links">
-            <a href="https://github.com/bhaveshbaldaniya8850" target="_blank" class="project-link">GitHub →</a>
-          </div>
         </div>
 
         <div class="project-card fade-in">
-          <span class="project-num">PROJECT 06</span>
+          <span class="project-num">PROJECT 07</span>
           <div class="project-title">Book Barter System — Knowledge²+1</div>
           <p class="project-desc">Full-stack platform for peer-to-peer book trading and an integrated e-library. Users
             can list, trade, or gift books with profile pages and browsable digital collections.</p>
@@ -1777,7 +1734,7 @@
               class="stag">MySQL</span>
           </div>
           <div class="project-links">
-            <a href="https://github.com/bhaveshbaldaniya8850" target="_blank" class="project-link">GitHub →</a>
+            <a href="https://github.com/bhaveshbaldaniya8850/Knowledge-2-1" target="_blank" class="project-link">GitHub →</a>
           </div>
         </div>
       </div>
@@ -1825,78 +1782,6 @@
       </div>
     </div>
   </section>
-
-  <!-- ROADMAP / GAP ANALYSIS -->
-  <!-- <section id="roadmap">
-  <div class="container">
-    <div class="section-head fade-in">
-      <span class="section-tag">// 06 — 30 LPA ROADMAP</span>
-      <h2 class="section-title">Gap Analysis & <em>Growth Plan</em></h2>
-    </div>
-    <p class="roadmap-intro fade-in">
-      To reach the <strong>30+ LPA tier</strong> at MNCs and top Indian startups, here's an honest assessment of current strengths, gaps, and the exact resources to close them. This is a living roadmap — 6–12 months to target.
-    </p>
-
-    <div class="gap-grid">
-      <div class="gap-card strong fade-in">
-        <div class="gap-label strong"><span class="gap-dot strong"></span>STRONG FOUNDATION</div>
-        <h3>Production RAG & Multi-Agent Systems</h3>
-        <p>You have <strong>real production experience</strong> with LangGraph, FAISS, Pinecone, MCP, and Langfuse at scale. This is a rare differentiator — most candidates at this level only know theory.</p>
-        <p>Highlight: 30K SKU RAG, 70% ops reduction, 1K req/min FastAPI. <strong>These are 30 LPA bullets.</strong></p>
-      </div>
-
-      <div class="gap-card urgent fade-in">
-        <div class="gap-label urgent"><span class="gap-dot urgent"></span>PRIORITY GAP #1</div>
-        <h3>Cloud Infrastructure (AWS / GCP / Azure)</h3>
-        <p>MNCs and top startups expect at minimum an <strong>AWS Solutions Architect Associate</strong> or GCP Professional Cloud certification. Deploying AI systems to Lambda, ECS, or Vertex AI is now table-stakes for 30 LPA roles.</p>
-        <p><strong>Action:</strong> Get AWS SAA-C03 certified in 2 months. Then deploy your existing projects on AWS.</p>
-        <a href="https://aws.amazon.com/certification/certified-solutions-architect-associate/" target="_blank" class="resource-link">AWS SAA-C03 →</a>
-        &nbsp;&nbsp;
-        <a href="https://www.udemy.com/course/aws-certified-solutions-architect-associate-saa-c03/" target="_blank" class="resource-link">Stephane Maarek Course →</a>
-      </div>
-
-      <div class="gap-card urgent fade-in">
-        <div class="gap-label urgent"><span class="gap-dot urgent"></span>PRIORITY GAP #2</div>
-        <h3>System Design for AI (LLMOps)</h3>
-        <p>Senior AI roles require you to design scalable AI architectures in interviews — <strong>LLM serving, fine-tuning pipelines, embedding stores, inference optimization</strong>. This is the gatekeeping interview round for 30 LPA.</p>
-        <p><strong>Action:</strong> Study LLMOps patterns, read Chip Huyen's AI Engineering book, practice system design with AI components.</p>
-        <a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/" target="_blank" class="resource-link">AI Engineering — Chip Huyen →</a>
-        &nbsp;&nbsp;
-        <a href="https://github.com/chiphuyen/aie-book" target="_blank" class="resource-link">GitHub Resources →</a>
-      </div>
-
-      <div class="gap-card medium fade-in">
-        <div class="gap-label medium"><span class="gap-dot medium"></span>MEDIUM GAP</div>
-        <h3>Open Source Contributions + Public Work</h3>
-        <p>MNCs evaluate GitHub heavily. A <strong>starred public project, a blog post on Medium/Substack, or a contribution to LangChain/LlamaIndex</strong> instantly differentiates you from candidates with similar experience.</p>
-        <p><strong>Action:</strong> Open-source your RAG or agent architecture with proper documentation. Write 1 technical post/month.</p>
-        <a href="https://github.com/langchain-ai/langchain" target="_blank" class="resource-link">LangChain Contributions →</a>
-        &nbsp;&nbsp;
-        <a href="https://github.com/run-llama/llama_index" target="_blank" class="resource-link">LlamaIndex →</a>
-      </div>
-
-      <div class="gap-card medium fade-in">
-        <div class="gap-label medium"><span class="gap-dot medium"></span>MEDIUM GAP</div>
-        <h3>Fine-Tuning & Model Customization</h3>
-        <p>Senior AI roles increasingly want experience with <strong>LoRA / QLoRA fine-tuning, RLHF, and model evaluation</strong>. Even a single fine-tuned Llama/Mistral project with published results is a strong signal.</p>
-        <p><strong>Action:</strong> Fine-tune Llama 3.1 8B on a domain-specific task using Unsloth (free on Colab).</p>
-        <a href="https://github.com/unslothai/unsloth" target="_blank" class="resource-link">Unsloth (Fast Fine-Tuning) →</a>
-        &nbsp;&nbsp;
-        <a href="https://huggingface.co/learn/nlp-course" target="_blank" class="resource-link">HuggingFace NLP Course →</a>
-      </div>
-
-      <div class="gap-card medium fade-in">
-        <div class="gap-label medium"><span class="gap-dot medium"></span>SKILL TO ADD</div>
-        <h3>Kubernetes + Container Orchestration</h3>
-        <p>You have Docker. The next level for production AI systems at MNCs is <strong>Kubernetes for AI workloads</strong> — managing model serving pods, autoscaling inference, and GPU scheduling.</p>
-        <p><strong>Action:</strong> Get CKA (Certified Kubernetes Administrator) or at minimum deploy your FastAPI AI service on a local k8s cluster.</p>
-        <a href="https://kubernetes.io/docs/tutorials/" target="_blank" class="resource-link">K8s Official Tutorials →</a>
-        &nbsp;&nbsp;
-        <a href="https://www.udemy.com/course/certified-kubernetes-administrator-with-practice-tests/" target="_blank" class="resource-link">CKA Prep Course →</a>
-      </div>
-    </div>
-  </div>
-</section> -->
 
   <!-- CONTACT -->
   <section id="contact">
@@ -1979,12 +1864,18 @@
 
   <!-- FOOTER -->
   <footer>
-    <span>© 2025 Bhavesh Baldaniya · AI Systems Engineer</span>
+    <span>© <span id="footer-year">2026</span> Bhavesh Baldaniya · GenAI Engineer</span>
     <span>Mumbai, Maharashtra · <a
         href="mailto:bhaveshbaldaniya8850@gmail.com">bhaveshbaldaniya8850@gmail.com</a></span>
   </footer>
 
   <script>
+    // DATES: whole years since the current role began (Feb 2024), and the footer year
+    const today = new Date();
+    const monthsInRole = (today.getFullYear() - 2024) * 12 + today.getMonth() - 1;
+    document.getElementById('exp-years').firstChild.textContent = Math.floor(monthsInRole / 12);
+    document.getElementById('footer-year').textContent = today.getFullYear();
+
     // SCROLL FADE IN
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry, i) => {
