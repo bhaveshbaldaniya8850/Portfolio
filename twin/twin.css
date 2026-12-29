@@ -198,7 +198,7 @@
 .twin-code {
   position: absolute; inset: 0; margin: 0; padding: 1.2rem 1.4rem; overflow: hidden; display: flex; flex-direction: column-reverse;
   background: var(--bg); color: var(--accent2); font: 13px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
-  transition: opacity .5s; pointer-events: none; mask-image: linear-gradient(transparent, #000 45%);
+  transition: opacity .5s; pointer-events: none;
 }
 .twin-code.gone { opacity: 0; }
 .twin-studio.drawing header { position: relative; }
