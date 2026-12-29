@@ -1,0 +1,216 @@
+/* The AI twin. Uses the colour and font variables set in index.html. */
+.twin-launch, .twin, .twin *, .twin-tour, .twin-tour * { box-sizing: border-box; }
+.twin button, .twin-launch, .twin-tour button { font: inherit; color: inherit; cursor: pointer; }
+.twin :focus-visible, .twin-launch:focus-visible, .twin-tour :focus-visible, .center-core:focus-visible {
+  outline: 2px solid var(--accent2); outline-offset: 2px;
+}
+
+/* A small copy of the hero's orbit is the twin's face. It speeds up while it thinks. */
+.twin-orb { position: relative; width: 40px; height: 40px; flex: none; }
+.twin-orb i { position: absolute; inset: 0; border: 1px solid rgba(232, 234, 240, .22); border-radius: 50%; animation: spin 9s linear infinite; }
+.twin-orb i::after { content: ''; position: absolute; top: -3px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.twin-orb i:nth-child(2) { inset: 6px; animation-duration: 6s; animation-direction: reverse; }
+.twin-orb i:nth-child(2)::after { background: var(--accent2); }
+.twin-orb i:nth-child(3) { inset: 12px; animation-duration: 4s; }
+.twin-orb i:nth-child(3)::after { background: var(--accent3); }
+.twin.busy .twin-orb i { animation-duration: 1.1s; border-color: rgba(232, 234, 240, .4); }
+
+/* Ways in */
+.center-core.twin-door { cursor: pointer; background: var(--accent); color: #04101f; font-size: 1.15rem; transition: transform .2s; }
+.center-core.twin-door:hover { transform: scale(1.07); }
+.twin-launch {
+  position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 1100; display: flex; align-items: center; gap: .75rem;
+  padding: .5rem 1.25rem .5rem .6rem; min-height: 56px; border-radius: 100px; border: 1px solid rgba(255, 255, 255, .16);
+  background: var(--surface); font-family: var(--font-display) !important; font-weight: 600 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); transition: transform .2s, border-color .2s;
+}
+.twin-launch:hover { transform: translateY(-2px); border-color: var(--accent); }
+.twin-open .twin-launch, .twin-touring .twin-launch { display: none; }
+
+/* Panel */
+.twin {
+  position: fixed; z-index: 1100; top: 0; right: 0; bottom: 0; width: 420px; display: flex; flex-direction: column;
+  background: var(--bg2); border-left: 1px solid rgba(255, 255, 255, .12); color: var(--text); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.5; color-scheme: dark; scrollbar-width: thin; scrollbar-color: #3d4557 transparent;
+}
+.twin-log, .twin textarea { scrollbar-width: inherit; scrollbar-color: inherit; }
+.twin[hidden] { display: none; }
+.twin header { display: flex; align-items: center; gap: .7rem; padding: .6rem .6rem .6rem 1rem; border-bottom: 1px solid var(--border); }
+.twin header div:nth-child(2) { flex: 1; min-width: 0; }
+.twin header .twin-orb { transform: scale(.85); }
+.twin h2 { font: 600 .98rem/1.25 var(--font-display); }
+.twin header p { font-size: .78rem; color: #a3aabd; }
+.twin .icon { width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; font-size: 1.4rem; line-height: 1; }
+.twin .icon:hover { background: var(--surface); }
+.twin-log { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+.twin-hello h3 { font: 600 1.3rem/1.25 var(--font-display); letter-spacing: -.01em; margin-bottom: .25rem; text-wrap: balance; }
+.twin-hello p { color: #b4bacb; }
+.twin-starts { margin-top: 1.1rem; }
+.twin-starts .star { border-color: var(--accent2); }
+.twin-starts button:hover, .twin-next button:hover, .twin-proof button:hover { border-color: var(--accent); }
+
+.twin-q { align-self: flex-end; max-width: 86%; padding: .5rem .85rem; border-radius: 14px 14px 3px 14px; background: var(--accent); color: #04101f; white-space: pre-wrap; overflow-wrap: anywhere; }
+.twin-a { display: grid; gap: .7rem; }
+.twin-a > p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.twin-a .soft { color: #a3aabd; font-size: .9rem; }
+
+/* What happened behind the answer */
+.twin-trace { font-family: var(--font-mono); font-size: .74rem; color: #a3aabd; }
+.twin-trace summary { cursor: pointer; padding: .35rem 0; list-style: none; }
+.twin-trace summary::-webkit-details-marker { display: none; }
+.twin-trace summary::before { content: '+ '; color: var(--accent2); }
+.twin-trace[open] summary::before { content: '\2212 '; }
+.twin-trace ol { list-style: none; padding: .5rem 0 .3rem; display: grid; gap: .45rem; }
+.twin-trace .tripped { color: var(--accent3); }
+.twin-trace .clear { color: var(--accent2); }
+.twin-hit { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: .75rem; align-items: center; animation: twin-in .3s both; }
+.twin-hit u { display: block; height: 4px; border-radius: 2px; background: var(--accent2); transform-origin: left; animation: twin-grow .5s both; }
+@keyframes twin-in { from { opacity: 0; transform: translateX(-6px); } }
+@keyframes twin-grow { from { transform: scaleX(0); } }
+
+.twin-starts, .twin-proof, .twin-next { display: flex; flex-wrap: wrap; gap: .4rem; }
+.twin-proof:empty { display: none; }
+.twin-starts button, .twin-proof button, .twin-next button {
+  text-align: left; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: none; padding: .3rem .85rem; min-height: 36px;
+  font-size: .86rem; line-height: 1.35; transition: border-color .15s;
+}
+.twin-proof button { border-color: rgba(0, 212, 170, .4); color: #5fe6c8; }
+.twin-proof button.on { background: var(--accent2); color: #03201a; }
+
+/* Tools: forms the visitor fills in and sends */
+.twin-card { display: grid; gap: .75rem; padding: .9rem; border-radius: 12px; background: var(--surface); border: 1px solid rgba(255, 255, 255, .14); }
+.twin-card h3 { font: 600 1rem/1.3 var(--font-display); }
+.twin-card .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.twin-card .send { display: flex; align-items: center; gap: .8rem; }
+.twin-card label { display: grid; gap: .25rem; align-content: start; font-size: .82rem; color: #b4bacb; }
+.twin-card input, .twin-card textarea {
+  width: 100%; min-width: 0; min-height: 40px; padding: .5rem .65rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .16);
+  background: var(--bg); color: var(--text); font: 14.5px/1.4 var(--font-body);
+}
+.twin-card textarea { resize: vertical; }
+.twin-card input::placeholder { color: #8b92a8; }
+.twin-card small { font-size: .78rem; color: #a3aabd; }
+.twin-card .when { color: #5fe6c8; }
+.twin-card .bad { color: #ff9b85; font-size: .92rem; }
+.twin-card a { color: #7db6ff; text-underline-offset: 3px; }
+.twin-card button, .twin-do {
+  justify-self: start; flex: none; min-height: 40px; padding: 0 1rem; border: 0; border-radius: 9px; background: var(--accent); color: #04101f; font-weight: 600;
+}
+.twin .twin-card .more { min-height: 28px; padding: 0; background: none; color: #a3aabd; font-weight: 400; font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; }
+.twin-card button:disabled { opacity: .5; cursor: default; }
+
+/* Job match */
+.twin-match { display: grid; gap: .55rem; }
+.twin-match div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: .75rem; }
+.twin-match div > b { font: 500 .8rem/1.9 var(--font-mono); }
+.twin-match .yes > b { color: var(--accent2); }
+.twin-match .part > b { color: #ffc56b; }
+.twin-match .no > b { color: var(--accent3); }
+.twin-match .ask > b { color: #7db6ff; }
+.twin-match .sum { display: block; font: 600 1.05rem/1.35 var(--font-display); }
+
+.twin > form { padding: .7rem 1rem calc(.55rem + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
+.twin-row { display: flex; gap: .5rem; align-items: flex-end; }
+.twin textarea {
+  flex: 1; min-width: 0; resize: none; min-height: 44px; max-height: 40vh; padding: .65rem .85rem; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .16); background: var(--bg); color: var(--text); font: 15px/1.4 var(--font-body);
+}
+.twin :is(textarea, input):focus-visible { outline: 0; border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2); }
+.twin textarea::placeholder { color: #8b92a8; }
+.twin > form.match textarea { min-height: 170px; }
+.twin > form .go { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 10px; background: var(--accent); color: #04101f; font-weight: 600; }
+.twin > form .go:disabled { opacity: .45; cursor: default; }
+.twin > form p { margin-top: .4rem; font-size: .75rem; color: #8b92a8; }
+.twin > form p button { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; color: #b4bacb; }
+
+/* Pointing at the page */
+.twin-spot {
+  position: absolute; z-index: 900; pointer-events: none; border-radius: 12px; border: 2px solid var(--accent2);
+  box-shadow: 0 0 0 200vmax rgba(5, 7, 11, .72); animation: twin-spot .45s both; transition: box-shadow .6s;
+}
+.twin-spot.rest { box-shadow: 0 0 0 200vmax rgba(5, 7, 11, 0); }
+@keyframes twin-spot { from { opacity: 0; transform: scale(1.04); } }
+
+.twin-tour {
+  position: fixed; z-index: 1100; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: min(560px, calc(100vw - 2rem));
+  padding: 1.1rem 1.25rem; border-radius: 14px; background: var(--surface); border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, .6); font-size: 1.05rem;
+}
+.twin-tour div { display: flex; align-items: center; gap: .6rem; margin-top: .9rem; }
+.twin-tour small { flex: 1; font-size: .85rem; color: #a3aabd; }
+.twin-tour button { min-height: 44px; padding: 0 1.1rem; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .16); background: none; }
+.twin-tour button:last-child { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 600; }
+
+/* Wide screens: the page makes room, so the twin can point at it */
+@media (min-width: 1100px) {
+  body.twin-open { padding-right: 420px; }
+  body.twin-open nav { right: 420px; }
+  body.twin-open .nav-links { gap: 1.2rem; }
+  body.twin-open .container { padding: 0 2rem; }
+  body.twin-open #hero { padding-top: 110px; }
+}
+@media (min-width: 1100px) and (max-width: 1500px) {
+  body.twin-open .hero-inner, body.twin-open .about-grid, body.twin-open .contact-inner { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  body.twin-open .skills-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 1099px) {
+  .twin { width: min(420px, 100vw); box-shadow: 0 0 60px rgba(0, 0, 0, .7); }
+}
+@media (max-width: 600px) {
+  .twin { top: auto; left: 0; width: 100%; height: 88dvh; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .16); border-radius: 18px 18px 0 0; }
+  .twin-launch { right: 1rem; bottom: 1rem; padding-right: .6rem; }
+  .twin-launch span { font-size: 0; }
+  .twin-launch span::after { content: 'Ask me'; font-size: 1rem; padding-right: .5rem; }
+}
+/* Fingers need bigger targets, and phones zoom in on text fields under 16px */
+@media (pointer: coarse) {
+  .twin { font-size: 16px; }
+  .twin :is(textarea, input) { font-size: 16px; }
+  .twin :is(.twin-starts, .twin-proof, .twin-next, .twin-card) button { min-height: 44px; border-radius: 22px; }
+}
+/* While pointing on small screens, only the header stays */
+.twin.peek { top: auto; height: auto; border-top: 1px solid rgba(255, 255, 255, .16); }
+.twin.peek .twin-log, .twin.peek > form { display: none; }
+.twin .back { display: none; padding: 0 1rem; min-height: 44px; border: 0; border-radius: 9px; background: var(--accent); color: #04101f; font-weight: 600; }
+.twin.peek .back { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .twin *, .twin-launch, .twin-launch *, .twin-spot, .twin.busy .twin-orb i { animation: none !important; transition: none !important; }
+}
+
+/* The studio, where an app is drawn while the twin writes it */
+.twin-studio {
+  position: fixed; z-index: 1090; inset: 0; padding: 0 !important; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  font: 15px/1.4 var(--font-body); animation: twin-stage .35s both;
+}
+.twin-studio[hidden] { display: none; }
+@keyframes twin-stage { from { opacity: 0; transform: translateY(14px); } }
+.twin-studio header { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; min-height: 64px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+.twin-studio header div { flex: 1; min-width: 0; }
+.twin-studio b { display: block; font: 600 .98rem/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.twin-studio span { display: block; font-size: .78rem; color: var(--muted); }
+.twin-studio button { flex: none; min-height: 38px; padding: 0 .95rem; border-radius: 19px; border: 1px solid var(--border-accent); background: none; color: inherit; font: inherit; font-size: .86rem; cursor: pointer; }
+.twin-studio button:hover { border-color: var(--accent); }
+.twin-studio button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.twin-frame { flex: 1; min-height: 0; position: relative; }
+.twin-frame iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+.twin-code {
+  position: absolute; inset: 0; margin: 0; padding: 1.2rem 1.4rem; overflow: hidden; display: flex; flex-direction: column-reverse;
+  background: var(--bg); color: var(--accent2); font: 13px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  transition: opacity .5s; pointer-events: none;
+}
+.twin-code.gone { opacity: 0; }
+.twin-studio.drawing header { position: relative; }
+.twin-studio.drawing header::after {
+  content: ''; position: absolute; left: 0; bottom: -2px; height: 3px; width: 30%; background: var(--accent2); animation: twin-draw 1.5s ease-in-out infinite alternate;
+}
+@keyframes twin-draw { to { left: 70%; } }
+.twin-making { overflow: hidden; }
+.twin-web { display: grid; gap: .5rem; }
+.twin-web a { color: var(--accent); font-size: .86rem; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.twin-web iframe { width: 100%; height: 62px; border: 0; color-scheme: normal; }
+@media (min-width: 1100px) { .twin-open .twin-studio { right: 420px; } }
+@media (max-width: 1099px) { .twin-studio { z-index: 1110; } }
+@media (max-width: 600px) { .twin-studio header button:not(:last-child) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .twin-studio, .twin-studio.drawing header::after { animation: none; } .twin-code { transition: none; } }

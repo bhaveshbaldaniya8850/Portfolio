@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Campfire Split</title>
+<style>
+:root { --night: #17261f; --pine: #24483a; --paper: #f4eddc; --ember: #e2622b; --ink: #1c2a23; --line: #cfc4a8; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/1.5 Georgia, 'Times New Roman', serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+.sky { background: var(--night); color: var(--paper); padding: 28px 24px 0; overflow: hidden; }
+.sky h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.05; font-weight: 400; letter-spacing: -.02em; }
+.sky p { margin-top: 8px; color: #b9c9bb; }
+.ring { display: block; width: 100%; max-width: 620px; height: auto; margin: 8px auto 0; }
+.ring text { font: 15px Georgia, serif; fill: var(--paper); text-anchor: middle; }
+.ring .sum { font-size: 13px; fill: #f0a77f; stroke: var(--night); stroke-width: 7; paint-order: stroke; }
+.ring path { fill: none; stroke: var(--ember); stroke-width: 2.5; stroke-dasharray: 6 7; animation: walk 1.2s linear infinite; }
+@keyframes walk { to { stroke-dashoffset: -13; } }
+@media (prefers-reduced-motion: reduce) { .ring path { animation: none; } }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 36px; max-width: 940px; margin: 0 auto; padding: 32px 24px 56px; }
+h2 { font-size: 22px; font-weight: 400; margin-bottom: 12px; }
+ul { list-style: none; padding: 0; }
+li { display: flex; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+li span { flex: 1; } li small { display: block; color: #66705f; }
+li button { border: 0; background: none; color: #9c3d14; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; min-height: 32px; }
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 4px; font-size: 14px; }
+input, select { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #a99f84; border-radius: 3px; background: #fffaf0; color: var(--ink); width: 100%; }
+.add { justify-self: start; padding: 12px 22px; border: 0; border-radius: 3px; background: var(--pine); color: var(--paper); font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+.even { padding: 14px 0; color: var(--pine); }
+</style>
+</head>
+<body>
+<div class="sky">
+  <h1>Who owes whom?</h1>
+  <p id="total"></p>
+  <svg class="ring" id="ring" viewBox="0 0 620 300" role="img" aria-label="Payments between friends"></svg>
+</div>
+<main>
+  <section><h2>Spent on the trip</h2><ul id="list"></ul></section>
+  <section><h2>Add something</h2>
+    <form id="form">
+      <label>What was it?<input id="what" required maxlength="40" placeholder="Firewood"></label>
+      <label>How much?<input id="cost" type="number" min="1" step="1" required inputmode="numeric" placeholder="300"></label>
+      <label>Who paid?<select id="who"></select></label>
+      <button class="add">Add to the pot</button>
+    </form>
+  </section>
+  <section><h2>To settle up</h2><ul id="settle" aria-live="polite"></ul></section>
+</main>
+<script>
+const people = ['Asha', 'Dev', 'Mira', 'Kabir'];
+let costs = [['Tent hire', 2400, 'Asha'], ['Groceries', 1650, 'Dev'], ['Petrol', 1800, 'Asha'], ['Park entry', 800, 'Mira']];
+const $ = id => document.getElementById(id);
+const money = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text || '' });
+
+function payments() {
+  const share = costs.reduce((s, c) => s + c[1], 0) / people.length;
+  const left = people.map(p => ({ p, n: costs.filter(c => c[2] === p).reduce((s, c) => s + c[1], 0) - share }));
+  const out = [];
+  while (out.length < 10) {
+    left.sort((a, b) => a.n - b.n);
+    const low = left[0], high = left[left.length - 1], n = Math.min(-low.n, high.n);
+    if (n < 1) break;
+    out.push([low.p, high.p, n]);
+    low.n += n; high.n -= n;
+  }
+  return out;
+}
+function draw() {
+  const total = costs.reduce((s, c) => s + c[1], 0), pay = payments();
+  $('total').textContent = `${money(total)} spent, ${money(total / people.length)} each.`;
+  $('list').replaceChildren(...costs.map((c, i) => {
+    const li = make('li'), text = make('span', c[0]), remove = make('button', 'Remove');
+    text.append(make('small', c[2] + ' paid'));
+    remove.setAttribute('aria-label', 'Remove ' + c[0]);
+    remove.onclick = () => { costs.splice(i, 1); draw(); };
+    li.append(text, make('b', money(c[1])), remove);
+    return li;
+  }));
+  $('settle').replaceChildren(...(pay.length ? pay.map(([a, b, n]) => {
+    const li = make('li');
+    li.append(make('span', `${a} pays ${b}`), make('b', money(n)));
+    return li;
+  }) : [Object.assign(make('li', 'All even. Enjoy the fire.'), { className: 'even' })]));
+  const at = { Asha: [90, 180], Dev: [235, 235], Mira: [385, 235], Kabir: [530, 180] };
+  $('ring').innerHTML = pay.map(([a, b, n]) => {
+    const [x1, y1] = at[a], [x2, y2] = at[b], top = Math.min(y1, y2) - 40 - Math.abs(x1 - x2) * .28;
+    return `<path d="M${x1} ${y1 - 34}Q${(x1 + x2) / 2} ${top} ${x2} ${y2 - 34}"/><text class="sum" x="${(x1 + x2) / 2}" y="${(top + Math.min(y1, y2)) / 2 - 24}">${money(n)}</text>`;
+  }).join('') + `<path d="M310 292c-26-6-26-34-6-52 2 12 8 12 8 2 20 14 26 44-2 50z" style="fill:#e2622b;stroke:none;animation:none"/>` +
+    people.map(p => `<circle cx="${at[p][0]}" cy="${at[p][1]}" r="27" fill="#24483a" stroke="#f4eddc" stroke-width="1.5"/><text x="${at[p][0]}" y="${at[p][1] + 48}">${p}</text><text x="${at[p][0]}" y="${at[p][1] + 6}">${p[0]}</text>`).join('');
+}
+$('who').append(...people.map(p => make('option', p)));
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  costs.push([$('what').value.trim(), +$('cost').value, $('who').value]);
+  e.target.reset();
+  $('what').focus();
+  draw();
+});
+draw();
+</script>
+</body>
+</html>

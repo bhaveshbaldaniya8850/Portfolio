@@ -61,7 +61,7 @@
 [data-theme="light"] .twin.busy .twin-orb i { border-color: rgba(20, 38, 74, .45); }
 [data-theme="light"] .twin-launch { background: var(--bg2); border-color: rgba(20, 38, 74, .2); box-shadow: 0 10px 30px rgba(20, 38, 74, .18); }
 [data-theme="light"] .twin-launch:hover { border-color: var(--accent); }
-[data-theme="light"] :is(.twin header p, .twin-hello p, .twin-starts span, .twin-a .soft, .twin-trace, .twin-card label, .twin-card small, .twin > form p, .twin > form p button, .twin-tour small) { color: var(--muted); }
+[data-theme="light"] :is(.twin header p, .twin-hello p, .twin .twin-card .more, .twin-a .soft, .twin-trace, .twin-card label, .twin-card small, .twin > form p, .twin > form p button, .twin-tour small) { color: var(--muted); }
 [data-theme="light"] :is(.twin, .twin-card) ::placeholder { color: #626d86; }
 [data-theme="light"] :is(.twin-starts button, .twin-next button, .twin-card, .twin-tour, .twin-tour button) { border-color: rgba(20, 38, 74, .18); }
 [data-theme="light"] :is(.twin textarea, .twin-card input) { border-color: rgba(20, 38, 74, .3); }
