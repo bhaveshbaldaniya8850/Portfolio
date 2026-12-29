@@ -916,127 +916,6 @@
       letter-spacing: 0.04em;
     }
 
-    /* GAP ANALYSIS — ROADMAP */
-    #roadmap {
-      padding: 7rem 0;
-      border-top: 1px solid var(--border);
-    }
-
-    .roadmap-intro {
-      font-size: 0.95rem;
-      color: var(--muted);
-      max-width: 640px;
-      line-height: 1.8;
-      margin-bottom: 3rem;
-    }
-
-    .roadmap-intro strong {
-      color: var(--text);
-    }
-
-    .gap-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-      margin-bottom: 2rem;
-    }
-
-    .gap-card {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.8rem;
-    }
-
-    .gap-card.urgent {
-      border-color: rgba(255, 107, 74, 0.3);
-    }
-
-    .gap-card.medium {
-      border-color: rgba(255, 200, 50, 0.2);
-    }
-
-    .gap-card.strong {
-      border-color: rgba(0, 212, 170, 0.3);
-    }
-
-    .gap-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      letter-spacing: 0.1em;
-      margin-bottom: 0.7rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .gap-label.urgent {
-      color: var(--accent3);
-    }
-
-    .gap-label.medium {
-      color: #ffc832;
-    }
-
-    .gap-label.strong {
-      color: var(--accent2);
-    }
-
-    .gap-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .gap-dot.urgent {
-      background: var(--accent3);
-    }
-
-    .gap-dot.medium {
-      background: #ffc832;
-    }
-
-    .gap-dot.strong {
-      background: var(--accent2);
-    }
-
-    .gap-card h3 {
-      font-family: var(--font-display);
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 0.8rem;
-      letter-spacing: -0.01em;
-    }
-
-    .gap-card p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      line-height: 1.7;
-      margin-bottom: 1rem;
-    }
-
-    .gap-card p strong {
-      color: var(--text);
-    }
-
-    .resource-link {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--accent);
-      text-decoration: none;
-      letter-spacing: 0.04em;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: opacity 0.2s;
-    }
-
-    .resource-link:hover {
-      opacity: 0.7;
-    }
-
     /* CONTACT */
     #contact {
       padding: 7rem 0;
@@ -1289,10 +1168,6 @@
         gap: 1rem;
       }
 
-      .gap-grid {
-        grid-template-columns: 1fr;
-      }
-
       .contact-inner {
         grid-template-columns: 1fr;
         gap: 2.5rem;
@@ -1321,8 +1196,7 @@
       }
 
       .skills-grid,
-      .ach-grid,
-      .gap-grid {
+      .ach-grid {
         grid-template-columns: 1fr;
       }
 
@@ -1397,7 +1271,6 @@
       <li><a href="#skills">// skills</a></li>
       <li><a href="#experience">// work</a></li>
       <li><a href="#projects">// projects</a></li>
-      <!-- <li><a href="#roadmap">// roadmap</a></li> -->
       <li><a href="#contact">// contact</a></li>
     </ul>
     <div class="nav-right" style="display: flex; align-items: center; gap: 1rem;">
@@ -1824,78 +1697,6 @@
       </div>
     </div>
   </section>
-
-  <!-- ROADMAP / GAP ANALYSIS -->
-  <!-- <section id="roadmap">
-  <div class="container">
-    <div class="section-head fade-in">
-      <span class="section-tag">// 06 — 30 LPA ROADMAP</span>
-      <h2 class="section-title">Gap Analysis & <em>Growth Plan</em></h2>
-    </div>
-    <p class="roadmap-intro fade-in">
-      To reach the <strong>30+ LPA tier</strong> at MNCs and top Indian startups, here's an honest assessment of current strengths, gaps, and the exact resources to close them. This is a living roadmap — 6–12 months to target.
-    </p>
-
-    <div class="gap-grid">
-      <div class="gap-card strong fade-in">
-        <div class="gap-label strong"><span class="gap-dot strong"></span>STRONG FOUNDATION</div>
-        <h3>Production RAG & Multi-Agent Systems</h3>
-        <p>You have <strong>real production experience</strong> with LangGraph, FAISS, Pinecone, MCP, and Langfuse at scale. This is a rare differentiator — most candidates at this level only know theory.</p>
-        <p>Highlight: 30K SKU RAG, 70% ops reduction, 1K req/min FastAPI. <strong>These are 30 LPA bullets.</strong></p>
-      </div>
-
-      <div class="gap-card urgent fade-in">
-        <div class="gap-label urgent"><span class="gap-dot urgent"></span>PRIORITY GAP #1</div>
-        <h3>Cloud Infrastructure (AWS / GCP / Azure)</h3>
-        <p>MNCs and top startups expect at minimum an <strong>AWS Solutions Architect Associate</strong> or GCP Professional Cloud certification. Deploying AI systems to Lambda, ECS, or Vertex AI is now table-stakes for 30 LPA roles.</p>
-        <p><strong>Action:</strong> Get AWS SAA-C03 certified in 2 months. Then deploy your existing projects on AWS.</p>
-        <a href="https://aws.amazon.com/certification/certified-solutions-architect-associate/" target="_blank" class="resource-link">AWS SAA-C03 →</a>
-        &nbsp;&nbsp;
-        <a href="https://www.udemy.com/course/aws-certified-solutions-architect-associate-saa-c03/" target="_blank" class="resource-link">Stephane Maarek Course →</a>
-      </div>
-
-      <div class="gap-card urgent fade-in">
-        <div class="gap-label urgent"><span class="gap-dot urgent"></span>PRIORITY GAP #2</div>
-        <h3>System Design for AI (LLMOps)</h3>
-        <p>Senior AI roles require you to design scalable AI architectures in interviews — <strong>LLM serving, fine-tuning pipelines, embedding stores, inference optimization</strong>. This is the gatekeeping interview round for 30 LPA.</p>
-        <p><strong>Action:</strong> Study LLMOps patterns, read Chip Huyen's AI Engineering book, practice system design with AI components.</p>
-        <a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/" target="_blank" class="resource-link">AI Engineering — Chip Huyen →</a>
-        &nbsp;&nbsp;
-        <a href="https://github.com/chiphuyen/aie-book" target="_blank" class="resource-link">GitHub Resources →</a>
-      </div>
-
-      <div class="gap-card medium fade-in">
-        <div class="gap-label medium"><span class="gap-dot medium"></span>MEDIUM GAP</div>
-        <h3>Open Source Contributions + Public Work</h3>
-        <p>MNCs evaluate GitHub heavily. A <strong>starred public project, a blog post on Medium/Substack, or a contribution to LangChain/LlamaIndex</strong> instantly differentiates you from candidates with similar experience.</p>
-        <p><strong>Action:</strong> Open-source your RAG or agent architecture with proper documentation. Write 1 technical post/month.</p>
-        <a href="https://github.com/langchain-ai/langchain" target="_blank" class="resource-link">LangChain Contributions →</a>
-        &nbsp;&nbsp;
-        <a href="https://github.com/run-llama/llama_index" target="_blank" class="resource-link">LlamaIndex →</a>
-      </div>
-
-      <div class="gap-card medium fade-in">
-        <div class="gap-label medium"><span class="gap-dot medium"></span>MEDIUM GAP</div>
-        <h3>Fine-Tuning & Model Customization</h3>
-        <p>Senior AI roles increasingly want experience with <strong>LoRA / QLoRA fine-tuning, RLHF, and model evaluation</strong>. Even a single fine-tuned Llama/Mistral project with published results is a strong signal.</p>
-        <p><strong>Action:</strong> Fine-tune Llama 3.1 8B on a domain-specific task using Unsloth (free on Colab).</p>
-        <a href="https://github.com/unslothai/unsloth" target="_blank" class="resource-link">Unsloth (Fast Fine-Tuning) →</a>
-        &nbsp;&nbsp;
-        <a href="https://huggingface.co/learn/nlp-course" target="_blank" class="resource-link">HuggingFace NLP Course →</a>
-      </div>
-
-      <div class="gap-card medium fade-in">
-        <div class="gap-label medium"><span class="gap-dot medium"></span>SKILL TO ADD</div>
-        <h3>Kubernetes + Container Orchestration</h3>
-        <p>You have Docker. The next level for production AI systems at MNCs is <strong>Kubernetes for AI workloads</strong> — managing model serving pods, autoscaling inference, and GPU scheduling.</p>
-        <p><strong>Action:</strong> Get CKA (Certified Kubernetes Administrator) or at minimum deploy your FastAPI AI service on a local k8s cluster.</p>
-        <a href="https://kubernetes.io/docs/tutorials/" target="_blank" class="resource-link">K8s Official Tutorials →</a>
-        &nbsp;&nbsp;
-        <a href="https://www.udemy.com/course/certified-kubernetes-administrator-with-practice-tests/" target="_blank" class="resource-link">CKA Prep Course →</a>
-      </div>
-    </div>
-  </div>
-</section> -->
 
   <!-- CONTACT -->
   <section id="contact">
