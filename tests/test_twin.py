@@ -25,6 +25,10 @@ class Brain(unittest.TestCase):
             "Explain RAG like I'm five": "rag",
             "where did you study": "education",
             "are you a real person or an AI": "twin",
+            "what is personaverseai?": "personaverse",
+            "tell me about Persona Verse": "personaverse",
+            "How do you handle prompt injection?": "personaverse",
+            "what projects have you made": "projects",
             "what tech stack do you use": "stack",
         }.items():
             self.assertEqual(recall(question)[0][0]["id"], want, question)

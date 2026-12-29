@@ -85,6 +85,21 @@ NOTES = [
               "FastAPI and Streamlit.",
          words="project projects shopping commerce conversational buy portfolio built",
          proof=("#projects .project-card", "Conversational Shopping"), ask="Tell me about your shopping agent"),
+    dict(id="projects", title="My projects at a glance",
+         text="My projects include Persona-Verse, a platform where AI personas debate, judge pitches and mentor; "
+              "a shopping agent you talk to; a document assistant that cites its sources; hand-sign computer "
+              "control; an autonomous road robot; and a book barter site.",
+         words="project projects portfolio made built all list overview favourite best work show",
+         proof=("#projects .section-head", ""), ask="Which projects have you made?"),
+    dict(id="personaverse", title="Persona-Verse, my multi-agent platform",
+         text="Persona-Verse is my personal project: a platform where up to 5 AI personas run at once. They hold "
+              "boardroom debates, hear startup pitches as venture capitalists and score the chance of investment, "
+              "or mentor you one to one. I designed four layers of defence against prompt injection: input "
+              "sanitisation, a risk-scoring classifier, prompt isolation and output validation. It is built with "
+              "Next.js, TypeScript, Supabase, Gemini 2.5, GPT-4o and Redis.",
+         words="project projects personaverse personaverseai persona verse personas simulation debate boardroom vc pitch "
+               "investor mentor startup founder side product multi-agent agents security injection guardrail defence defense next.js",
+         proof=("#projects .project-card", "Persona"), ask="What is Persona-Verse?"),
     dict(id="docs", title="A document assistant that cites its sources",
          text="I built a multi-document RAG assistant that gives source citations and re-ranks individual "
               "chunks. It can be used on legal, HR, healthcare and enterprise knowledge bases, and is made with "
