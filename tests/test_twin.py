@@ -78,7 +78,8 @@ class Brain(unittest.TestCase):
 class Endpoint(unittest.TestCase):
     def setUp(self):
         chat._seen.clear()
-        for name in ("GEMINI_API_KEY", "GEMINI_PAID", "TWIN_EXTRAS", "VERCEL_ENV"):
+        for name in ("GEMINI_API_KEY", "GEMINI_PAID", "TWIN_EXTRAS", "VERCEL_ENV", "IDEAS_PASSWORD", "BLOB_STORE_ID",
+                     "BLOB_READ_WRITE_TOKEN"):
             os.environ.pop(name, None)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), chat.handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -227,7 +228,7 @@ class Endpoint(unittest.TestCase):
             with mock.patch.dict(os.environ, env):
                 c = HTTPConnection("127.0.0.1", self.server.server_port)
                 c.request("GET", "/api/chat")
-                self.assertEqual(json.loads(c.getresponse().read()), {"paid": want, "extras": False})
+                self.assertEqual(json.loads(c.getresponse().read()), {"paid": want, "extras": False, "saves": 0})
                 c.close()
 
     def test_contact_details_are_not_sent(self):

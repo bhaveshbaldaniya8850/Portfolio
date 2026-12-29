@@ -5,6 +5,7 @@
 // - a content policy inside the frame blocks every network request, so nothing typed into it can leave
 // - a policy on this page stops the frame from loading any other site
 // It exists only in this visitor's tab. There is no address to share, so nobody can publish a page under this domain.
+// Bhavesh's private list (/ideas) shows saved apps with this same file, so they get the same treatment there.
 const twinStudio = (el, onHide) => {
   const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'";
   const policy = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${POLICY}">`;

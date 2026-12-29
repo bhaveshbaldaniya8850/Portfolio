@@ -1,4 +1,4 @@
-"""GET /api/chat: says whether the key is on a paid plan, for the privacy notice.
+"""GET /api/chat: says whether the key is on a paid plan and whether app ideas are saved, for the privacy notice.
 POST /api/chat: the AI twin. With mode "build" it writes a small app. Streams one JSON object per line.
 
 {"t":"guard"}   what the guard thought       {"t":"recall"}  the notes found, with scores
@@ -13,6 +13,7 @@ GEMINI_PAID     set to 1 once the key's Google project has billing turned on. Se
 TWIN_EXTRAS     set to 1 to turn on the app builder and web search. They are always on in previews.
 TWIN_BUILD_MODEL  optional: the same as TWIN_MODEL, for the app builder.
 TWIN_MODEL      optional: Gemini model names to try in order, separated by commas.
+IDEAS_PASSWORD  opens the private list of app ideas. See _store.py and ideas.py.
 """
 import json
 import os
@@ -30,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _notes import NOTES  # noqa: E402
 from _brain import (TOOLS, build, clean_args, follow_ups, from_notes, guard, recall, search_text,  # noqa: E402
                     tool_for)
+from _store import KEEP_DAYS, Store, add, find_page  # noqa: E402
 from _studio import BUILD, SEARCH, build_messages  # noqa: E402
 
 # Each model has its own free allowance, so the second one takes over when the first runs out.
@@ -50,7 +52,9 @@ MAX_CHAT, MAX_JOB, MAX_TURNS, MAX_BODY = 600, 6000, 8, 40_000
 LIMITS = [(60, 8), (86_400, 30)]
 DAILY_TOTAL = 150
 # The dearer extras have daily limits of their own: (per visitor, overall)
-EXTRA_LIMITS = {"build": (3, 6), "search": (5, 20)}
+EXTRA_LIMITS = {"build": (3, 6), "search": (5, 20), "save": (10, 25)}
+# 25 saves a day is about 1,500 of the 2,000 writes a month that Vercel's free plan allows. Past those,
+# Vercel closes the store for 30 days.
 _seen = defaultdict(deque)
 
 
@@ -211,7 +215,8 @@ def ask_model(system, messages, key, limit, thinking="MINIMAL", tools=None, mode
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        self.reply(200, {"paid": paid(), "extras": extras()})
+        self.reply(200, {"paid": paid(), "extras": extras(),
+                         "saves": KEEP_DAYS if extras() and Store(self.headers).ready() else 0})
 
     def do_POST(self):
         start = time.time()
@@ -239,7 +244,7 @@ class handler(BaseHTTPRequestHandler):
         if too_many(who):
             return self.fail(429, "I need a breather: that is a lot of questions. Try again in a minute, or email the real me.")
         if building:
-            return self.build_app(app, who, start)
+            return self.build_app(app, who, start, body)
 
         question = messages[-1]["content"]
         trick = None if match else guard(question)
@@ -328,25 +333,42 @@ class handler(BaseHTTPRequestHandler):
                 self.send({"t": "text", "text": "I tried to look that up, but the search isn't answering right now."})
         return tokens
 
-    def build_app(self, app, who, start):
+    def build_app(self, app, who, start, body):
         if spent("build", who):
+            self.keep(app, who, body, "limit")
             return self.fail(429, "That is all the building I can do for today. The real me can take it from here.")
         self.start_stream()
-        live, usage = True, {}
+        live, usage, said = True, {}, ""
         try:
             for piece in ask_model(BUILD, build_messages(scrub(app[0]), app[1], scrub(app[2])), self.key(), 16_000,
                                    "LOW", models=BUILD_MODELS):
                 if isinstance(piece, str):
+                    said += piece
                     self.send({"t": "text", "text": piece})
                 else:
                     usage = piece
         except (BrokenPipeError, ConnectionResetError):
+            self.keep(app, who, body, "left")
             return
         except Exception as e:
             self.report(e)
             live = False
-        self.send({"t": "done", "live": live and not usage.get("cut"), "ms": round((time.time() - start) * 1000),
-                   "tokens": usage.get("tokens", 0)})
+        live = live and not usage.get("cut")
+        html = find_page(said) if live else ""
+        declined = live and said.strip() and "<html" not in said.lower()
+        key = self.keep(app, who, body, "built" if html else "declined" if declined else "failed", html)
+        self.send({"t": "done", "live": live, "ms": round((time.time() - start) * 1000),
+                   "tokens": usage.get("tokens", 0), "key": key})
+
+    def keep(self, app, who, body, outcome, html=""):
+        """Put the idea on Bhavesh's private list, if the visitor was told so. Never gets in the visitor's way."""
+        store = Store(self.headers)
+        if body.get("told") is not True or not store.ready() or spent("save", who):
+            return None
+        try:
+            return add(store, body.get("key"), scrub(app[0]), scrub(app[2]), outcome, html)
+        except Exception as e:
+            print(f"twin: idea not saved: {type(e).__name__} {getattr(e, 'code', '')}", file=sys.stderr, flush=True)
 
     def start_stream(self):
         self.send_response(200)
