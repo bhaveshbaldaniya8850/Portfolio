@@ -1,14 +1,17 @@
 """GET /api/chat: says whether the key is on a paid plan, for the privacy notice.
-POST /api/chat: the AI twin. Streams one JSON object per line.
+POST /api/chat: the AI twin. With mode "build" it writes a small app. Streams one JSON object per line.
 
 {"t":"guard"}   what the guard thought       {"t":"recall"}  the notes found, with scores
 {"t":"why"}     why the model failed, previews only
 {"t":"tool"}    a form or button for the page to show
+{"t":"web"}     a web search has started       {"t":"sources"} its links and Google's search suggestions
 {"t":"text"}    a piece of the answer        {"t":"done"}    timing, tokens, follow-ups
 
 Settings, in Vercel under Environment Variables and never in this repository:
 GEMINI_API_KEY  from aistudio.google.com/apikey. Without it, the twin answers from its notes word for word.
 GEMINI_PAID     set to 1 once the key's Google project has billing turned on. See FREE_TIER_EXCLUDES.
+TWIN_EXTRAS     set to 1 to turn on the app builder and web search. They are always on in previews.
+TWIN_BUILD_MODEL  optional: the same as TWIN_MODEL, for the app builder.
 TWIN_MODEL      optional: Gemini model names to try in order, separated by commas.
 """
 import json
@@ -27,9 +30,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _notes import NOTES  # noqa: E402
 from _brain import (TOOLS, build, clean_args, follow_ups, from_notes, guard, recall, search_text,  # noqa: E402
                     tool_for)
+from _studio import BUILD, SEARCH, build_messages  # noqa: E402
 
 # Each model has its own free allowance, so the second one takes over when the first runs out.
 MODELS = os.environ.get("TWIN_MODEL") or "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+# Builds need more care: about 2 to 5 US cents each at December 2026 prices.
+BUILD_MODELS = os.environ.get("TWIN_BUILD_MODEL") or "gemini-3.8-flash,gemini-3.5-flash-lite"
+MAX_IDEA, MAX_HTML, MAX_BUILD_BODY = 400, 60_000, 200_000
 API = "https://generativelanguage.googleapis.com/v1beta/models/"
 
 # Google's terms allow only paid use for visitors in the EEA, Switzerland and the UK
@@ -42,11 +49,36 @@ MAX_CHAT, MAX_JOB, MAX_TURNS, MAX_BODY = 600, 6000, 8, 40_000
 # counts on its own. Google's own limits are the hard stop.
 LIMITS = [(60, 8), (86_400, 60)]
 DAILY_TOTAL = 600
+# The dearer extras have daily limits of their own: (per visitor, overall)
+EXTRA_LIMITS = {"build": (6, 60), "search": (15, 100)}
 _seen = defaultdict(deque)
 
 
 def paid():
     return os.environ.get("GEMINI_PAID") == "1"
+
+
+def extras():
+    return os.environ.get("TWIN_EXTRAS") == "1" or os.environ.get("VERCEL_ENV") == "preview"
+
+
+def offered_tools():
+    """Google only offers its search on the paid plan."""
+    return [t for t in TOOLS if t not in ("build_app", "web_search") or extras() and (t == "build_app" or paid())]
+
+
+def spent(kind, who):
+    """Count one use of an extra. True if the day's allowance is already gone."""
+    now = time.time()
+    queues = [(_seen[f"{kind} {who}"], EXTRA_LIMITS[kind][0]), (_seen[f"{kind} *"], EXTRA_LIMITS[kind][1])]
+    for q, _ in queues:
+        while q and now - q[0] > 86_400:
+            q.popleft()
+    if any(len(q) >= most for q, most in queues):
+        return True
+    for q, _ in queues:
+        q.append(now)
+    return False
 
 
 def too_many(who):
@@ -106,11 +138,11 @@ def scrub(text):
 
 
 def stream_gemini(model, body, key):
-    """Yield pieces of text and any tool call, then the token count."""
+    """Yield pieces of text and any tool call, then the sources of a web search, then the token count."""
     request = Request(f"{API}{quote(model)}:streamGenerateContent?alt=sse", json.dumps(body).encode(),
                       {"content-type": "application/json", "x-goog-api-key": key})
-    usage, reason = {}, None
-    with urlopen(request, timeout=12) as response:
+    usage, reason, sources, suggestions = {}, None, [], ""
+    with urlopen(request, timeout=25) as response:
         for line in response:
             if not line.startswith(b"data:"):
                 continue
@@ -119,6 +151,12 @@ def stream_gemini(model, body, key):
             reason = (chunk.get("promptFeedback") or {}).get("blockReason") or reason
             for candidate in (chunk.get("candidates") or [])[:1]:
                 reason = candidate.get("finishReason") or reason
+                found = candidate.get("groundingMetadata") or {}
+                suggestions = (found.get("searchEntryPoint") or {}).get("renderedContent") or suggestions
+                for c in found.get("groundingChunks") or []:
+                    web = c.get("web") or {}
+                    if str(web.get("uri")).startswith("https://") and web["uri"] not in [s["url"] for s in sources]:
+                        sources.append({"url": web["uri"], "title": web.get("title") or "Source"})
                 for part in (candidate.get("content") or {}).get("parts") or []:
                     if part.get("text") and not part.get("thought"):
                         yield part["text"]
@@ -127,22 +165,38 @@ def stream_gemini(model, body, key):
                         yield {"tool": call["name"], "args": clean_args(call["name"], call.get("args"))}
     if reason not in ("STOP", "MAX_TOKENS"):
         raise RuntimeError(f"stopped: {reason}")
-    yield {"tokens": usage.get("totalTokenCount", 0)}
+    if sources or suggestions:
+        yield {"sources": sources, "suggestions": suggestions}
+    yield {"tokens": usage.get("totalTokenCount", 0), "cut": reason == "MAX_TOKENS"}
 
 
-def ask_model(system, messages, key, match):
+def clean_build(body):
+    """Validate a build request. Returns (idea, current page, change)."""
+    idea, html, change = (body.get(k) or "" for k in ("idea", "html", "change"))
+    if not all(isinstance(v, str) for v in (idea, html, change)):
+        raise ValueError("That request was not in a form I understand.")
+    idea, change = idea.strip(), change.strip()
+    if not idea or bool(html) != bool(change):
+        raise ValueError("Tell me what to build first.")
+    if max(len(idea), len(change)) > MAX_IDEA:
+        raise ValueError(f"Please keep it under {MAX_IDEA} characters.")
+    if len(html) > MAX_HTML:
+        raise ValueError("That app has grown too big for me to change here.")
+    return idea, html, change
+
+
+def ask_model(system, messages, key, limit, thinking="MINIMAL", tools=None, models=None):
     """Try each model in turn. Once one has started to answer, stay with it."""
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
                      for m in messages],
-        # Short answers from given notes: speed matters more than long thought
-        "generationConfig": {"maxOutputTokens": 1400 if match else 800, "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
+        "generationConfig": {"maxOutputTokens": limit, "thinkingConfig": {"thinkingLevel": thinking}},
         "store": False,  # keep visitors' chats out of the Google project's logs
     }
-    if not match:
-        body["tools"] = [{"functionDeclarations": [t["declaration"] for t in TOOLS.values()]}]
-    models = [m.strip() for m in MODELS.split(",") if m.strip()]
+    if tools:
+        body["tools"] = tools
+    models = [m.strip() for m in (models or MODELS).split(",") if m.strip()]
     for i, model in enumerate(models):
         started = False
         try:
@@ -157,7 +211,7 @@ def ask_model(system, messages, key, match):
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        self.reply(200, {"paid": paid()})
+        self.reply(200, {"paid": paid(), "extras": extras()})
 
     def do_POST(self):
         start = time.time()
@@ -166,25 +220,32 @@ class handler(BaseHTTPRequestHandler):
             return self.fail(403, "I only talk on Bhavesh's own site.")
         try:
             size = int(self.headers.get("content-length") or 0)
-            if not 0 < size <= MAX_BODY:
+            if not 0 < size <= MAX_BUILD_BODY:
                 raise ValueError("That is a bit long for me.")
             body = json.loads(self.rfile.read(size))
-            messages, match = clean(body)
+            building = isinstance(body, dict) and body.get("mode") == "build"
+            if building and not extras():
+                raise ValueError("The app builder is switched off.")
+            if size > MAX_BODY and not building:
+                raise ValueError("That is a bit long for me.")
+            if building:
+                app = clean_build(body)
+            else:
+                messages, match = clean(body)
         except ValueError as e:  # includes bad JSON
             bad_json = isinstance(e, (json.JSONDecodeError, UnicodeDecodeError))
             return self.fail(400, "That request was not in a form I understand." if bad_json else str(e))
         who = self.headers.get("x-real-ip") or self.client_address[0]
         if too_many(who):
             return self.fail(429, "I need a breather: that is a lot of questions. Try again in a minute, or email the real me.")
+        if building:
+            return self.build_app(app, who, start)
 
         question = messages[-1]["content"]
         trick = None if match else guard(question)
         hits = recall(question if match else search_text(messages))
-        self.send_response(200)
-        self.send_header("content-type", "application/x-ndjson; charset=utf-8")
-        self.send_header("cache-control", "no-store")
-        self.send_header("x-accel-buffering", "no")
-        self.end_headers()
+        tools = [] if match else offered_tools()
+        self.start_stream()
         self.send({"t": "guard", "trick": trick})
         self.send({"t": "recall", "hits": [
             {"id": n["id"], "title": n["title"], "score": s} for n, s in hits],
@@ -192,13 +253,11 @@ class handler(BaseHTTPRequestHandler):
 
         first, usage, said, live, tool = None, {}, "", True, None
         try:
-            key = os.environ.get("GEMINI_API_KEY", "").strip()
-            if not key:
-                raise RuntimeError("GEMINI_API_KEY is not set")
-            if self.headers.get("x-vercel-ip-country") in FREE_TIER_EXCLUDES and not paid():
-                raise RuntimeError("free tier not allowed in this country")
+            key = self.key()
             safe = [{**m, "content": scrub(m["content"])} for m in messages]
-            for piece in ask_model(*build(safe, hits, trick, match, local_time(body)), key, match):
+            # Short answers from given notes: speed matters more than long thought
+            for piece in ask_model(*build(safe, hits, trick, match, local_time(body), tools), key, 1400 if match else 800,
+                                   tools=tools and [{"functionDeclarations": [TOOLS[t]["declaration"] for t in tools]}]):
                 if isinstance(piece, dict) and "tool" in piece:
                     tool = tool or piece
                 elif isinstance(piece, dict):
@@ -210,18 +269,17 @@ class handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return
         except Exception as e:
-            # Log the kind of failure only, never what the visitor wrote.
-            why = f"{type(e).__name__} {getattr(e, 'code', '')}".strip()
-            detail = e.read().decode("utf-8", "replace") if isinstance(e, HTTPError) else e
-            print(f"twin: model unavailable: {why}", file=sys.stderr, flush=True)
-            if os.environ.get("VERCEL_ENV") == "preview":  # the full reason, on preview sites only
-                self.send({"t": "why", "why": why, "detail": str(detail)[:500]})
+            self.report(e)
             live = False
-            if not said and not tool and not match and not trick and tool_for(question):
-                tool = {"tool": tool_for(question), "args": {}}
+            wanted = not (said or tool or match or trick) and tool_for(question, tools)
+            if wanted:
+                tool = {"tool": wanted, "args": {"idea": question} if wanted == "build_app" else {}}
             if not said and not tool:
                 self.send({"t": "text", "text": from_notes(hits, trick, match, question)})
-        if tool:
+        if tool and tool["tool"] == "web_search":
+            more = self.search_web(tool["args"].get("query") or question, who, key)
+            usage["tokens"] = usage.get("tokens", 0) + more
+        elif tool:
             if not said:
                 self.send({"t": "text", "text": TOOLS[tool["tool"]]["say"]})
             self.send({"t": "tool", "name": tool["tool"], "args": tool["args"]})
@@ -229,6 +287,72 @@ class handler(BaseHTTPRequestHandler):
                    "first_ms": round((first - start) * 1000) if first else None,
                    "tokens": usage.get("tokens", 0),
                    "next": [] if match else follow_ups(hits)})
+
+    def key(self):
+        key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if not key:
+            raise RuntimeError("GEMINI_API_KEY is not set")
+        if self.headers.get("x-vercel-ip-country") in FREE_TIER_EXCLUDES and not paid():
+            raise RuntimeError("free tier not allowed in this country")
+        return key
+
+    def report(self, e):
+        """Log the kind of failure only, never what the visitor wrote."""
+        why = f"{type(e).__name__} {getattr(e, 'code', '')}".strip()
+        detail = e.read().decode("utf-8", "replace") if isinstance(e, HTTPError) else e
+        print(f"twin: model unavailable: {why}", file=sys.stderr, flush=True)
+        if os.environ.get("VERCEL_ENV") == "preview":  # the full reason, on preview sites only
+            self.send({"t": "why", "why": why, "detail": str(detail)[:500]})
+
+    def search_web(self, query, who, key):
+        """Google's terms: show the answer unchanged, with its search suggestions, and nothing mixed in."""
+        self.send({"t": "web", "query": scrub(query)})
+        said, tokens = "", 0
+        try:
+            if spent("search", who):
+                raise RuntimeError("search allowance used")
+            for piece in ask_model(SEARCH, [{"role": "user", "content": scrub(query)}], key, 700, tools=[{"googleSearch": {}}]):
+                if isinstance(piece, str):
+                    said += piece
+                    self.send({"t": "text", "text": piece})
+                elif "sources" in piece:
+                    self.send({"t": "sources", **piece})
+                else:
+                    tokens = piece.get("tokens", 0)
+        except (BrokenPipeError, ConnectionResetError):
+            raise
+        except Exception as e:
+            self.report(e)
+            if not said:
+                self.send({"t": "text", "text": "I tried to look that up, but the search isn't answering right now."})
+        return tokens
+
+    def build_app(self, app, who, start):
+        if spent("build", who):
+            return self.fail(429, "That is all the building I can do for today. The real me can take it from here.")
+        self.start_stream()
+        live, usage = True, {}
+        try:
+            for piece in ask_model(BUILD, build_messages(scrub(app[0]), app[1], scrub(app[2])), self.key(), 12_000,
+                                   "LOW", models=BUILD_MODELS):
+                if isinstance(piece, str):
+                    self.send({"t": "text", "text": piece})
+                else:
+                    usage = piece
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except Exception as e:
+            self.report(e)
+            live = False
+        self.send({"t": "done", "live": live and not usage.get("cut"), "ms": round((time.time() - start) * 1000),
+                   "tokens": usage.get("tokens", 0)})
+
+    def start_stream(self):
+        self.send_response(200)
+        self.send_header("content-type", "application/x-ndjson; charset=utf-8")
+        self.send_header("cache-control", "no-store")
+        self.send_header("x-accel-buffering", "no")
+        self.end_headers()
 
     def send(self, obj):
         self.wfile.write((json.dumps(obj, ensure_ascii=False) + "\n").encode())

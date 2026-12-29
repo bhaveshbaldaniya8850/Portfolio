@@ -141,7 +141,18 @@ def render_notes(notes):
     return "\n".join(f'<note id="{n["id"]}">{n["title"]}. {n["text"]}</note>' for n in notes)
 
 
-def build(messages, hits, trick, match, now=""):
+EXTRAS_PROMPT = {
+    "build_app": """
+- build_app makes a small working app from the visitor's idea while they watch. Use it when they want something built, \
+or ask you to prove it. This is the exception to not writing code.""",
+    "web_search": """
+- web_search looks something up on the web. Use it for current or outside information: news, prices, versions, \
+companies, how something works today. Write nothing yourself when you use it. Never use it for facts about Bhavesh or \
+to look into private people.""",
+}
+
+
+def build(messages, hits, trick, match, now="", tools=()):
     """The system prompt and messages for the model."""
     notes = NOTES if match else [h[0] for h in hits]
     last = messages[-1]["content"]
@@ -151,7 +162,7 @@ def build(messages, hits, trick, match, now=""):
     if now:
         parts.append(f"<now>{now}</now>")
     parts.append(f"<visitor>\n{last}\n</visitor>")
-    return PERSONA + ("\n\n" + MATCH if match else TOOLS_PROMPT), messages[:-1] + [{"role": "user", "content": "\n".join(parts)}]
+    return PERSONA + ("\n\n" + MATCH if match else TOOLS_PROMPT + "".join(EXTRAS_PROMPT.get(t, "") for t in tools)), messages[:-1] + [{"role": "user", "content": "\n".join(parts)}]
 
 
 # ---------------------------------------------------------------- tools
@@ -182,12 +193,18 @@ TOOLS = dict([
           r"\bjob description\b|\bjd\b|\b(match|fit)\b.{0,25}\b(job|role|position)\b"),
     _tool("start_tour", "Offer the one-minute guided tour of this page.",
           "Here is the tour. It takes about a minute.", r"\b(tour|show me around)\b"),
+    # The next two cost more to run, so they can be switched off. See TWIN_EXTRAS in chat.py.
+    _tool("build_app", "Build a small working web app, page or game from an idea, live in front of the visitor.",
+          "Let's build it. Watch the page.",
+          r"^(please |can you |could you |now )*(build|create|make|design|generate)\b.{0,60}\b(app|site|website|page|game|tool|dashboard)\b",
+          idea="The idea in one or two sentences, with every detail the visitor gave"),
+    _tool("web_search", "Look something up on the web.", "", None, query="What to find out, as a full question"),
 ])
 
 
-def tool_for(text):
+def tool_for(text, offered=TOOLS):
     """The tool a message asks for, judged by its words. Used when there is no model."""
-    return next((name for name, t in TOOLS.items() if re.search(t["pattern"], text.lower())), None)
+    return next((n for n in offered if TOOLS[n]["pattern"] and re.search(TOOLS[n]["pattern"], text.lower())), None)
 
 
 def clean_args(name, args):

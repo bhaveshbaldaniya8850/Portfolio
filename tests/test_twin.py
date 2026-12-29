@@ -62,7 +62,8 @@ class Brain(unittest.TestCase):
             "Can I book an appointment with you?": "request_call", "let's schedule a call": "request_call",
             "I'd like to leave a message": "send_message", "save your contact": "save_contact",
             "are you a fit for this role?": "match_job", "give me a tour": "start_tour",
-            "Have you built a chat interface?": None, "How do you handle tool calling?": None,
+            "Build me an app for tracking plants": "build_app", "can you make a small game": "build_app",
+            "What did you build with MCP?": None, "Have you built a chat interface?": None, "How do you handle tool calling?": None,
         }.items():
             self.assertEqual(tool_for(text), want, text)
         for n in NOTES:
@@ -77,7 +78,7 @@ class Brain(unittest.TestCase):
 class Endpoint(unittest.TestCase):
     def setUp(self):
         chat._seen.clear()
-        for name in ("GEMINI_API_KEY", "GEMINI_PAID"):
+        for name in ("GEMINI_API_KEY", "GEMINI_PAID", "TWIN_EXTRAS", "VERCEL_ENV"):
             os.environ.pop(name, None)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), chat.handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -145,6 +146,56 @@ class Endpoint(unittest.TestCase):
                                     "finishReason": "STOP"}]}]
         self.assertNotIn("tool", [e["t"] for e in self.gemini([unknown])[0]])
 
+    def build(self, replies, body, env=None):
+        sent = []
+
+        def urlopen(request, timeout):
+            sent.append(json.loads(request.data))
+            if isinstance(replies[len(sent) - 1], int):
+                raise HTTPError(request.full_url, replies[len(sent) - 1], "no", {}, io.BytesIO(b"{}"))
+            return io.BytesIO(b"".join(b"data: " + json.dumps(c).encode() + b"\r\n\r\n" for c in replies[len(sent) - 1]))
+
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "k", "TWIN_EXTRAS": "1", **(env or {})}), \
+             mock.patch.object(chat, "urlopen", urlopen):
+            return *self.post({"mode": "build", **body}), sent
+
+    def test_builds_an_app(self):
+        status, events, sent = self.build([self.GOOD], {"idea": "a tip splitter, mail me at a@b.co"})
+        self.assertEqual((status, [e["t"] for e in events]), (200, ["text", "text", "done"]))
+        self.assertTrue(events[-1]["live"])
+        self.assertNotIn("a@b.co", json.dumps(sent))
+        page = "<html>" + "x" * 50_000
+        self.assertIn(page, json.dumps(self.build([self.GOOD], {"idea": "x", "html": page, "change": "blue"})[2]))
+
+    def test_an_app_that_was_cut_off_is_not_called_finished(self):
+        cut = [{"candidates": [{"content": {"parts": [{"text": "<html>"}]}, "finishReason": "MAX_TOKENS"}]}]
+        self.assertFalse(self.build([cut], {"idea": "x"})[1][-1]["live"])
+
+    def test_build_limits(self):
+        self.assertEqual(self.build([], {"idea": "x"}, {"TWIN_EXTRAS": "0"})[0], 400)
+        for bad in ({"idea": ""}, {"idea": 5}, {"idea": "x" * 401}, {"idea": "x", "html": "<p>"},
+                    {"idea": "x", "change": "y"}, {"idea": "x", "html": "x" * 60_001, "change": "y"}):
+            self.assertEqual(self.build([], bad)[0], 400, bad)
+        chat._seen.clear()
+        codes = [self.build([self.GOOD], {"idea": "x"})[0] for _ in range(7)]
+        self.assertEqual(codes, [200] * 6 + [429])
+
+    def test_searches_the_web(self):
+        call = [{"candidates": [{"content": {"parts": [{"functionCall": {
+            "name": "web_search", "args": {"query": "Latest Python version?"}}}]}, "finishReason": "STOP"}]}]
+        found = [{"candidates": [{"content": {"parts": [{"text": "It is 3.14."}]}, "finishReason": "STOP", "groundingMetadata": {
+            "searchEntryPoint": {"renderedContent": "<div>chips</div>"},
+            "groundingChunks": [{"web": {"uri": "https://python.org", "title": "python.org"}}, {"web": {"uri": "javascript:x"}}]}}],
+            "usageMetadata": {"totalTokenCount": 50}}]
+        on = {"TWIN_EXTRAS": "1", "GEMINI_PAID": "1"}
+        events, sent = self.gemini([call, found], "What is the latest Python?", on)
+        self.assertEqual([e["t"] for e in events], ["guard", "recall", "web", "text", "sources", "done"])
+        self.assertEqual(events[4]["sources"], [{"url": "https://python.org", "title": "python.org"}])
+        self.assertIn("googleSearch", sent[1].data.decode())
+        self.assertIn("isn't answering", self.said(self.gemini([call, 429, 429], "x", on)[0]))
+        for env in ({}, {"TWIN_EXTRAS": "1"}, {"GEMINI_PAID": "1"}):
+            self.assertNotIn("web_search", self.gemini([self.GOOD], env=env)[1][0].data.decode(), env)
+
     def test_tools_work_without_a_model(self):
         self.assertEqual(self.ask("Can I book an appointment?")[1][3]["name"], "request_call")
 
@@ -171,7 +222,7 @@ class Endpoint(unittest.TestCase):
             with mock.patch.dict(os.environ, env):
                 c = HTTPConnection("127.0.0.1", self.server.server_port)
                 c.request("GET", "/api/chat")
-                self.assertEqual(json.loads(c.getresponse().read()), {"paid": want})
+                self.assertEqual(json.loads(c.getresponse().read()), {"paid": want, "extras": False})
                 c.close()
 
     def test_contact_details_are_not_sent(self):
