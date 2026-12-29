@@ -350,7 +350,8 @@
         studio.show(html, app.title, 'A demo by Bhavesh\u2019s AI twin. Only you can see it.', !left);
         messages.push({ role: 'user', content: change ? 'Change the app: ' + change : 'Build me an app: ' + idea },
           { role: 'assistant', content: `(I ${change ? 'changed' : 'built'} a small demo app called "${app.title}" and showed it.)` });
-        answer.textContent = !change ? `Meet ${app.title}. Go on, try it. Then tell me what to change.`
+        const note = doc.querySelector('meta[name="note"]')?.content.trim().slice(0, 240) || '';
+        answer.textContent = !change ? `${note} Meet ${app.title}. Go on, try it. Then tell me what to change.`.trim()
           : left ? 'Done. I have one more change in me. If this is something you really want, the real me would love to build it with you.'
             : 'That\u2019s where a quick demo ends and real work begins. Let\u2019s get connected on this one. Your idea is already in the form.';
         if (left) setMode('change');
