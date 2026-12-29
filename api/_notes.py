@@ -77,7 +77,7 @@ NOTES = [
               "LangChain, LlamaIndex, OpenAI, Gemini, Claude and Hugging Face. For search: FAISS, Pinecone, "
               "ChromaDB and Elasticsearch. For data and cloud: PostgreSQL, MongoDB, Redis, Supabase, Docker, "
               "AWS and GitHub Actions. On the front end: React, Next.js, TypeScript and Streamlit.",
-         words="skills stack technology tools languages python fastapi database cloud aws docker kubernetes framework know tech",
+         words="skills stack technology tools languages python fastapi database cloud aws docker framework know tech",
          proof=("#skills .skills-grid", ""), ask="What is in your tech stack?"),
     dict(id="shopping", title="Shopping by conversation",
          text="One of my projects is a shopping agent. You browse, filter and buy products in plain language, "
