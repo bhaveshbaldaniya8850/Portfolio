@@ -808,6 +808,11 @@
       gap: 1rem;
     }
 
+    /* An odd last card fills its row */
+    .project-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
     .project-card:hover {
       border-color: var(--border-accent);
       transform: translateY(-2px);
@@ -1675,6 +1680,28 @@
       <div class="exp-card fade-in">
         <div class="exp-header">
           <div>
+            <div class="exp-company">PRIDE Mobility — B2B AI Chatbot</div>
+            <div class="exp-role">GenAI Engineer · My main project at Logixal</div>
+          </div>
+          <span class="exp-period">2024</span>
+        </div>
+        <ul class="exp-bullets">
+          <li>Designed and deployed a <strong>Generative AI chatbot</strong> for the dealer portal of Pride Mobility, a maker
+            of power chairs, scooters, and lift recliners. Distributors find products and place orders by asking in plain
+            language.</li>
+          <li>Built the <strong>LLM-powered product discovery and recommendation workflows</strong> that turn a dealer's
+            question into matching products, integrated with backend APIs.</li>
+          <li>Built the <strong>FastAPI + Python backend services</strong> that connect the chatbot to the enterprise
+            product catalog and ordering systems.</li>
+        </ul>
+        <div class="project-links" style="margin-top:1.5rem">
+          <a href="https://www.pridemobility365.com" target="_blank" class="project-link">Dealer portal (chatbot requires sign-in) →</a>
+        </div>
+      </div>
+
+      <div class="exp-card fade-in">
+        <div class="exp-header">
+          <div>
             <div class="exp-company">PersonaVerseAI</div>
             <div class="exp-role">Personal Project</div>
           </div>
@@ -1690,24 +1717,6 @@
         <div class="project-links" style="margin-top:1.5rem">
           <a href="https://beta.personaverseai.com" target="_blank" class="project-link">Live site →</a>
         </div>
-      </div>
-
-      <div class="exp-card fade-in">
-        <div class="exp-header">
-          <div>
-            <div class="exp-company">PRIDE Mobility — B2B AI Chatbot</div>
-            <div class="exp-role">GenAI Engineer (Project)</div>
-          </div>
-          <span class="exp-period">2024</span>
-        </div>
-        <ul class="exp-bullets">
-          <li>Designed and deployed a <strong>Generative AI chatbot</strong> enabling B2B distributors to discover
-            products and place orders through conversational interfaces.</li>
-          <li>Implemented <strong>LLM-powered product discovery</strong> and recommendation workflows integrated with
-            backend APIs.</li>
-          <li>Built scalable <strong>FastAPI + Python backend services</strong> integrating enterprise product catalogs
-            and ordering systems.</li>
-        </ul>
       </div>
 
       <div class="exp-card fade-in">
@@ -1753,6 +1762,21 @@
 
         <div class="project-card fade-in">
           <span class="project-num">PROJECT 02</span>
+          <div class="project-title">PRIDE Mobility B2B AI Chatbot</div>
+          <p class="project-desc">Generative AI chatbot for Pride Mobility's dealer portal, and my main project at Logixal.
+            Distributors discover products, get recommendations and place orders in conversation, backed by services
+            connected to the enterprise catalog and ordering systems.</p>
+          <div class="project-tech">
+            <span class="stag">LLMs</span><span class="stag">Python</span><span class="stag">FastAPI</span><span
+              class="stag">REST APIs</span>
+          </div>
+          <div class="project-links">
+            <a href="https://www.pridemobility365.com" target="_blank" class="project-link">Dealer portal (sign-in required) →</a>
+          </div>
+        </div>
+
+        <div class="project-card fade-in">
+          <span class="project-num">PROJECT 03</span>
           <div class="project-title">MCP-Based Conversational Shopping App</div>
           <p class="project-desc">AI-powered shopping system enabling product browsing and purchasing directly through
             conversational interfaces using LLM tool-calling and Model Context Protocol (MCP).</p>
@@ -1763,7 +1787,7 @@
         </div>
 
         <div class="project-card fade-in">
-          <span class="project-num">PROJECT 03</span>
+          <span class="project-num">PROJECT 04</span>
           <div class="project-title">AI Document &amp; Knowledge Assistant</div>
           <p class="project-desc">Multi-document RAG assistant with source citations and chunk-level re-ranking, usable
             across legal, HR, healthcare, and enterprise knowledge bases.</p>
@@ -1774,7 +1798,7 @@
         </div>
 
         <div class="project-card fade-in">
-          <span class="project-num">PROJECT 04</span>
+          <span class="project-num">PROJECT 05</span>
           <div class="project-title">Gesture & Sign Language Recognition</div>
           <p class="project-desc">Real-time computer vision application using OpenCV and MediaPipe to detect hand
             gestures and sign language, translating them into system commands and screen controls.</p>
@@ -1785,7 +1809,7 @@
         </div>
 
         <div class="project-card fade-in">
-          <span class="project-num">PROJECT 05</span>
+          <span class="project-num">PROJECT 06</span>
           <div class="project-title">Functional Road Bot — IIT Bombay eYantra</div>
           <p class="project-desc">Raspberry Pi autonomous robot performing path planning and computer vision tasks.
             Achieved 18th rank nationwide in the IIT Bombay eYantra 2023 robotics competition.</p>
@@ -1796,7 +1820,7 @@
         </div>
 
         <div class="project-card fade-in">
-          <span class="project-num">PROJECT 06</span>
+          <span class="project-num">PROJECT 07</span>
           <div class="project-title">Book Barter System — Knowledge²+1</div>
           <p class="project-desc">Full-stack platform for peer-to-peer book trading and an integrated e-library. Users
             can list, trade, or gift books with profile pages and browsable digital collections.</p>
