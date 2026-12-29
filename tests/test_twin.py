@@ -134,6 +134,14 @@ class Endpoint(unittest.TestCase):
         self.assertEqual(len(self.gemini([self.GOOD], env={"GEMINI_PAID": "1"}, **where)[1]), 1)
         self.assertEqual(len(self.gemini([self.GOOD], **{"x-vercel-ip-country": "IN"})[1]), 1)
 
+    def test_says_which_plan_the_key_is_on(self):
+        for env, want in (({}, False), ({"GEMINI_PAID": "1"}, True)):
+            with mock.patch.dict(os.environ, env):
+                c = HTTPConnection("127.0.0.1", self.server.server_port)
+                c.request("GET", "/api/chat")
+                self.assertEqual(json.loads(c.getresponse().read()), {"paid": want})
+                c.close()
+
     def test_contact_details_are_not_sent(self):
         _, sent = self.gemini([self.GOOD], "I'm jo.b@acme.co.uk, +91 98765 43210. Hiring 2024-2026, 30,000 users")
         body = sent[0].data.decode()

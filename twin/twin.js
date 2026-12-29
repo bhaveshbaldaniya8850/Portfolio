@@ -19,6 +19,7 @@
   let messages = [];   // what the model sees: {role, content}
   let lastAsked = null; // the visitor's latest bubble
   let busy = false;
+  let paid = false;    // on Google's free plan, visitors are told that it may use what they type
   let match = false;   // true while the box expects a job description
   let spot = null, spotTimer = 0, spotButton = null;
 
@@ -53,7 +54,8 @@
     box.placeholder = match ? 'Paste the job description here' : 'Ask me anything about my work';
     box.setAttribute('aria-label', box.placeholder);
     go.textContent = match ? 'Match' : 'Ask';
-    const notice = 'Answers come from Google\u2019s Gemini and can be wrong. Google may read and use what you type, so leave out private details.';
+    const notice = 'Answers come from Google\u2019s Gemini and can be wrong. ' +
+      (paid ? 'Please don\u2019t share private details.' : 'Google may read and use what you type, so leave out private details.');
     hint.replaceChildren(...(match ? [notice + ' ', el('button', { type: 'button', onclick: () => { setMode(false); box.focus(); } }, 'Back to questions')] : [notice]));
     box.style.height = '';
   }
@@ -62,7 +64,10 @@
     if (tourCard) endTour(false);
     panel.hidden = false;
     document.body.classList.add('twin-open');
-    if (!log.childElementCount) hello();
+    if (!log.childElementCount) {
+      hello();
+      fetch('/api/chat').then(r => r.json()).then(d => { paid = d.paid === true; setMode(match); }).catch(() => {});
+    }
     if (wide.matches) box.focus({ preventScroll: true }); else shut.focus({ preventScroll: true });
   }
   function close() {

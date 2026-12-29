@@ -1,4 +1,5 @@
-"""POST /api/chat: the AI twin. Streams one JSON object per line.
+"""GET /api/chat: says whether the key is on a paid plan, for the privacy notice.
+POST /api/chat: the AI twin. Streams one JSON object per line.
 
 {"t":"guard"}   what the guard thought       {"t":"recall"}  the notes found, with scores
 {"t":"why"}     why the model failed, previews only
@@ -39,6 +40,10 @@ MAX_CHAT, MAX_JOB, MAX_TURNS, MAX_BODY = 600, 6000, 8, 40_000
 LIMITS = [(60, 8), (86_400, 60)]
 DAILY_TOTAL = 600
 _seen = defaultdict(deque)
+
+
+def paid():
+    return os.environ.get("GEMINI_PAID") == "1"
 
 
 def too_many(who):
@@ -119,6 +124,7 @@ def ask_model(system, messages, key, match):
                      for m in messages],
         # Short answers from given notes: speed matters more than long thought
         "generationConfig": {"maxOutputTokens": 1400 if match else 800, "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
+        "store": False,  # keep visitors' chats out of the Google project's logs
     }
     models = [m.strip() for m in MODELS.split(",") if m.strip()]
     for i, model in enumerate(models):
@@ -134,6 +140,9 @@ def ask_model(system, messages, key, match):
 
 
 class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.reply(200, {"paid": paid()})
+
     def do_POST(self):
         start = time.time()
         origin = self.headers.get("origin")
@@ -169,7 +178,7 @@ class handler(BaseHTTPRequestHandler):
             key = os.environ.get("GEMINI_API_KEY", "").strip()
             if not key:
                 raise RuntimeError("GEMINI_API_KEY is not set")
-            if self.headers.get("x-vercel-ip-country") in FREE_TIER_EXCLUDES and os.environ.get("GEMINI_PAID") != "1":
+            if self.headers.get("x-vercel-ip-country") in FREE_TIER_EXCLUDES and not paid():
                 raise RuntimeError("free tier not allowed in this country")
             safe = [{**m, "content": scrub(m["content"])} for m in messages]
             for piece in ask_model(*build(safe, hits, trick, match), key, match):
@@ -201,7 +210,10 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
     def fail(self, status, message):
-        body = json.dumps({"error": message}).encode()
+        self.reply(status, {"error": message})
+
+    def reply(self, status, obj):
+        body = json.dumps(obj).encode()
         self.send_response(status)
         self.send_header("content-type", "application/json")
         self.send_header("content-length", str(len(body)))
