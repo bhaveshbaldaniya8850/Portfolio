@@ -53,9 +53,8 @@
     box.placeholder = match ? 'Paste the job description here' : 'Ask me anything about my work';
     box.setAttribute('aria-label', box.placeholder);
     go.textContent = match ? 'Match' : 'Ask';
-    hint.replaceChildren(match
-      ? el('button', { type: 'button', onclick: () => { setMode(false); box.focus(); } }, 'Back to questions')
-      : 'Answers are written by an AI service and can be wrong. Please don\u2019t share private details.');
+    const notice = 'Answers come from Google\u2019s Gemini and can be wrong. Google may read and use what you type, so leave out private details.';
+    hint.replaceChildren(...(match ? [notice + ' ', el('button', { type: 'button', onclick: () => { setMode(false); box.focus(); } }, 'Back to questions')] : [notice]));
     box.style.height = '';
   }
 
@@ -214,7 +213,6 @@
   function finish(turn, summary, d, asMatch, count) {
     const bits = [asMatch ? 'all notes' : count === 1 ? '1 note' : count + ' notes', (d.ms / 1000).toFixed(1) + ' s'];
     if (d.tokens) bits.push(d.tokens.toLocaleString() + ' tokens');
-    if (d.cost) bits.push('$' + d.cost.toFixed(5));
     summary.textContent = bits.join(', ');
     if (!d.live) turn.append(el('p', { className: 'soft' }, 'My language model is resting, so this came straight from my notes.'));
     const next = el('div', { className: 'twin-next' });

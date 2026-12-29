@@ -2,28 +2,40 @@
 
 {"t":"guard"}   what the guard thought       {"t":"recall"}  the notes found, with scores
 {"t":"why"}     why the model failed, previews only
-{"t":"text"}    a piece of the answer        {"t":"done"}    timing, tokens, cost, follow-ups
+{"t":"text"}    a piece of the answer        {"t":"done"}    timing, tokens, follow-ups
 
-Settings, all optional: TWIN_MODEL, AI_GATEWAY_API_KEY (Vercel supplies a token without it).
+Settings, in Vercel under Environment Variables and never in this repository:
+GEMINI_API_KEY  from aistudio.google.com/apikey. Without it, the twin answers from its notes word for word.
+GEMINI_PAID     set to 1 once the key's Google project has billing turned on. See FREE_TIER_EXCLUDES.
+TWIN_MODEL      optional: Gemini model names to try in order, separated by commas.
 """
 import json
 import os
+import re
 import sys
 import time
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import urlsplit
+from urllib.error import HTTPError
+from urllib.parse import quote, urlsplit
+from urllib.request import Request, urlopen
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _notes import NOTES  # noqa: E402
 from _brain import build, follow_ups, from_notes, guard, recall, search_text  # noqa: E402
 
-MODEL = os.environ.get("TWIN_MODEL", "anthropic/claude-haiku-5.5")
-PRICE_IN, PRICE_OUT = 0.10, 0.50  # dollars per million tokens for the default model
+# Each model has its own free allowance, so the second one takes over when the first runs out.
+MODELS = os.environ.get("TWIN_MODEL") or "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+API = "https://generativelanguage.googleapis.com/v1beta/models/"
+
+# Google's terms allow only paid use for visitors in the EEA, Switzerland and the UK
+# (ai.google.dev/gemini-api/terms). On the free tier they get the notes, and nothing goes to Google.
+FREE_TIER_EXCLUDES = set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE "
+                         "IS LI NO CH GB".split())
 MAX_CHAT, MAX_JOB, MAX_TURNS, MAX_BODY = 600, 6000, 8, 40_000
 
 # Limits per visitor and overall. They live in memory, so each running copy of the function
-# counts on its own. The AI Gateway balance is the hard stop on spending.
+# counts on its own. Google's own limits are the hard stop.
 LIMITS = [(60, 8), (86_400, 60)]
 DAILY_TOTAL = 600
 _seen = defaultdict(deque)
@@ -71,24 +83,54 @@ def clean(body):
     return out, match
 
 
-def ask_model(system, messages, token, match):
-    """Yield pieces of text, then a dict with the token counts."""
-    from anthropic import Anthropic  # imported here so the notes still answer if it is missing
+def scrub(text):
+    """Take out email addresses and phone numbers: visitors' contact details need not go to Google."""
+    text = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[email]", text)
+    return re.sub(r"(?<![\w.])\+?\(?\d(?:[\s().-]{0,2}\d){9,14}(?!\w)", "[phone]", text)
 
-    client = Anthropic(api_key=None, auth_token=token, base_url="https://ai-gateway.vercel.sh", max_retries=1, timeout=20)
-    with client.messages.stream(
-        model=MODEL,
-        max_tokens=900 if match else 500,
-        system=system,
-        messages=messages,
-        thinking={"type": "disabled"},  # short answers from given notes: speed matters more
-        output_config={"effort": "low"},
-    ) as stream:
-        yield from stream.text_stream
-        final = stream.get_final_message()
-    if final.stop_reason == "refusal":
-        raise RuntimeError("refusal")
-    yield {"in": final.usage.input_tokens, "out": final.usage.output_tokens}
+
+def stream_gemini(model, body, key):
+    """Yield pieces of text, then a dict with the token counts."""
+    request = Request(f"{API}{quote(model)}:streamGenerateContent?alt=sse", json.dumps(body).encode(),
+                      {"content-type": "application/json", "x-goog-api-key": key})
+    usage, reason = {}, None
+    with urlopen(request, timeout=12) as response:
+        for line in response:
+            if not line.startswith(b"data:"):
+                continue
+            chunk = json.loads(line[5:])
+            usage = chunk.get("usageMetadata") or usage
+            reason = (chunk.get("promptFeedback") or {}).get("blockReason") or reason
+            for candidate in (chunk.get("candidates") or [])[:1]:
+                reason = candidate.get("finishReason") or reason
+                for part in (candidate.get("content") or {}).get("parts") or []:
+                    if part.get("text") and not part.get("thought"):
+                        yield part["text"]
+    if reason not in ("STOP", "MAX_TOKENS"):
+        raise RuntimeError(f"stopped: {reason}")
+    yield {"tokens": usage.get("totalTokenCount", 0)}
+
+
+def ask_model(system, messages, key, match):
+    """Try each model in turn. Once one has started to answer, stay with it."""
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
+                     for m in messages],
+        # Short answers from given notes: speed matters more than long thought
+        "generationConfig": {"maxOutputTokens": 1400 if match else 800, "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
+    }
+    models = [m.strip() for m in MODELS.split(",") if m.strip()]
+    for i, model in enumerate(models):
+        started = False
+        try:
+            for piece in stream_gemini(model, body, key):
+                started = started or isinstance(piece, str)
+                yield piece
+            return
+        except Exception:
+            if started or i == len(models) - 1:
+                raise
 
 
 class handler(BaseHTTPRequestHandler):
@@ -124,10 +166,13 @@ class handler(BaseHTTPRequestHandler):
 
         first, usage, said, live = None, {}, "", True
         try:
-            token = os.environ.get("AI_GATEWAY_API_KEY") or self.headers.get("x-vercel-oidc-token")
-            if not token:
-                raise RuntimeError("no gateway token")
-            for piece in ask_model(*build(messages, hits, trick, match), token, match):
+            key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not key:
+                raise RuntimeError("GEMINI_API_KEY is not set")
+            if self.headers.get("x-vercel-ip-country") in FREE_TIER_EXCLUDES and os.environ.get("GEMINI_PAID") != "1":
+                raise RuntimeError("free tier not allowed in this country")
+            safe = [{**m, "content": scrub(m["content"])} for m in messages]
+            for piece in ask_model(*build(safe, hits, trick, match), key, match):
                 if isinstance(piece, dict):
                     usage = piece
                 else:
@@ -138,21 +183,17 @@ class handler(BaseHTTPRequestHandler):
             return
         except Exception as e:
             # Log the kind of failure only, never what the visitor wrote.
-            why = f"{type(e).__name__} {getattr(e, 'status_code', '')}".strip()
-            body = getattr(e, "body", None)
-            detail = (body.get("error") or body) if isinstance(body, dict) else e
+            why = f"{type(e).__name__} {getattr(e, 'code', '')}".strip()
+            detail = e.read().decode("utf-8", "replace") if isinstance(e, HTTPError) else e
             print(f"twin: model unavailable: {why}", file=sys.stderr, flush=True)
             if os.environ.get("VERCEL_ENV") == "preview":  # the full reason, on preview sites only
                 self.send({"t": "why", "why": why, "detail": str(detail)[:500]})
             live = False
             if not said:
                 self.send({"t": "text", "text": from_notes(hits, trick, match, question)})
-        cost = None
-        if usage and "TWIN_MODEL" not in os.environ:
-            cost = (usage["in"] * PRICE_IN + usage["out"] * PRICE_OUT) / 1e6
         self.send({"t": "done", "live": live, "ms": round((time.time() - start) * 1000),
                    "first_ms": round((first - start) * 1000) if first else None,
-                   "tokens": usage.get("in", 0) + usage.get("out", 0), "cost": cost,
+                   "tokens": usage.get("tokens", 0),
                    "next": [] if match else follow_ups(hits)})
 
     def send(self, obj):

@@ -152,7 +152,7 @@ NOTES = [
          proof=("#contact .contact-links", ""), ask="How do I reach the real Bhavesh?"),
     dict(id="twin", title="How this twin works",
          text="I'm an AI, not the human. Your question passes a guard, a small BM25 search written in Python picks "
-              "the notes that matter, and a language model answers from those notes only. The numbers "
+              "the notes that matter, and Google's Gemini answers from those notes only. The numbers "
               "under each answer are real. If I don't have a note on something, I say so.",
          words="how do you work twin bot chatbot ai real human are you prompt instructions system built this made model jailbreak hack secret",
          proof=("#hero .hero-visual", ""), ask="How do you work, twin?"),

@@ -1,4 +1,5 @@
 """Run with: python -m unittest discover tests"""
+import io
 import json
 import os
 import sys
@@ -7,6 +8,7 @@ import unittest
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from unittest import mock
+from urllib.error import HTTPError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "api"))
@@ -58,7 +60,8 @@ class Brain(unittest.TestCase):
 class Endpoint(unittest.TestCase):
     def setUp(self):
         chat._seen.clear()
-        os.environ.pop("AI_GATEWAY_API_KEY", None)
+        for name in ("GEMINI_API_KEY", "GEMINI_PAID"):
+            os.environ.pop(name, None)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), chat.handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -84,12 +87,59 @@ class Endpoint(unittest.TestCase):
         self.assertIn("18th", events[2]["text"])
         self.assertFalse(events[3]["live"])
 
+    def gemini(self, replies, text="hello", env=None, **headers):
+        """Ask a question while a stand-in for Google gives these replies. Returns (events, requests made)."""
+        sent = []
+
+        def urlopen(request, timeout):
+            sent.append(request)
+            reply = replies[len(sent) - 1]
+            if isinstance(reply, int):
+                raise HTTPError(request.full_url, reply, "no", {}, io.BytesIO(b"{}"))
+            return io.BytesIO(b"".join(b"data: " + json.dumps(c).encode() + b"\r\n\r\n" for c in reply))
+
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "secret-key", **(env or {})}), \
+             mock.patch.object(chat, "urlopen", urlopen):
+            events = self.post({"messages": [{"role": "user", "content": text}]}, **headers)[1]
+        return events, sent
+
+    GOOD = [{"candidates": [{"content": {"parts": [{"text": "hidden", "thought": True}, {"text": "a"}]}}]},
+            {"candidates": [{"content": {"parts": [{"text": "b"}]}, "finishReason": "STOP"}],
+             "usageMetadata": {"totalTokenCount": 1100}}]
+
+    def said(self, events):
+        return "".join(e.get("text", "") for e in events)
+
     def test_streams_the_model(self):
-        with mock.patch.dict(os.environ, AI_GATEWAY_API_KEY="x"), \
-             mock.patch.object(chat, "ask_model", return_value=iter(["a", "b", {"in": 1000, "out": 100}])):
-            _, events = self.ask("hello")
-        self.assertEqual("".join(e.get("text", "") for e in events), "ab")
-        self.assertAlmostEqual(events[-1]["cost"], 0.00015)
+        events, sent = self.gemini([self.GOOD])
+        self.assertEqual(self.said(events), "ab")
+        self.assertEqual((events[-1]["live"], events[-1]["tokens"]), (True, 1100))
+        self.assertNotIn("secret-key", sent[0].full_url + sent[0].data.decode() + json.dumps(events))
+
+    def test_second_model_takes_over(self):
+        events, sent = self.gemini([429, self.GOOD])
+        self.assertEqual(self.said(events), "ab")
+        self.assertNotEqual(sent[0].full_url, sent[1].full_url)
+
+    def test_notes_take_over_when_google_fails(self):
+        blocked = [{"promptFeedback": {"blockReason": "SAFETY"}}]
+        for replies in ([429, 429], [blocked, blocked]):
+            events, _ = self.gemini(replies, "Tell me about the robots")
+            self.assertIn("18th", self.said(events))
+            self.assertFalse(events[-1]["live"])
+
+    def test_free_tier_is_not_used_in_europe(self):
+        where = {"x-vercel-ip-country": "DE"}
+        self.assertEqual(self.gemini([], **where)[1], [])
+        self.assertEqual(len(self.gemini([self.GOOD], env={"GEMINI_PAID": "1"}, **where)[1]), 1)
+        self.assertEqual(len(self.gemini([self.GOOD], **{"x-vercel-ip-country": "IN"})[1]), 1)
+
+    def test_contact_details_are_not_sent(self):
+        _, sent = self.gemini([self.GOOD], "I'm jo.b@acme.co.uk, +91 98765 43210. Hiring 2024-2026, 30,000 users")
+        body = sent[0].data.decode()
+        self.assertNotIn("acme", body)
+        self.assertNotIn("43210", body)
+        self.assertIn("Hiring 2024-2026, 30,000 users", body)
 
     def test_bad_requests(self):
         for body in ("", "{", "[]", b"\xff\xff", {"messages": "x"}, {"messages": []}, {"messages": [1]},
