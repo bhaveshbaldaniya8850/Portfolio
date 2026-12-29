@@ -271,11 +271,12 @@ class handler(BaseHTTPRequestHandler):
         except Exception as e:
             self.report(e)
             live = False
-            wanted = not (said or tool or match or trick) and tool_for(question, tools)
-            if wanted:
-                tool = {"tool": wanted, "args": {"idea": question} if wanted == "build_app" else {}}
-            if not said and not tool:
-                self.send({"t": "text", "text": from_notes(hits, trick, match, question)})
+        # The model sometimes talks about a form without opening it, so a plain request opens it anyway
+        wanted = not (tool or match or trick or (said and not live)) and tool_for(question, tools)
+        if wanted:
+            tool = {"tool": wanted, "args": {"idea": question} if wanted == "build_app" else {}}
+        if not live and not said and not tool:
+            self.send({"t": "text", "text": from_notes(hits, trick, match, question)})
         if tool and tool["tool"] == "web_search":
             more = self.search_web(tool["args"].get("query") or question, who, key)
             usage["tokens"] = usage.get("tokens", 0) + more

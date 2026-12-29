@@ -196,6 +196,11 @@ class Endpoint(unittest.TestCase):
         for env in ({}, {"TWIN_EXTRAS": "1"}, {"GEMINI_PAID": "1"}):
             self.assertNotIn("web_search", self.gemini([self.GOOD], env=env)[1][0].data.decode(), env)
 
+    def test_opens_the_form_when_the_model_only_talks_about_it(self):
+        events, _ = self.gemini([self.GOOD], "Can I book an appointment with you?")
+        self.assertEqual([e["name"] for e in events if e["t"] == "tool"], ["request_call"])
+        self.assertFalse([e for e in self.gemini([self.GOOD], "Tell me about RAG")[0] if e["t"] == "tool"])
+
     def test_tools_work_without_a_model(self):
         self.assertEqual(self.ask("Can I book an appointment?")[1][3]["name"], "request_call")
 
