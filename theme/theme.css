@@ -1,0 +1,78 @@
+/* The theme switch, and the light theme. Dark is the base look, set in index.html and twin/twin.css. */
+
+.theme-switch {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%;
+  border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s;
+}
+.theme-switch:hover { color: var(--accent); border-color: var(--border-accent); }
+.theme-switch:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.theme-switch svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-switch .moon, [data-theme="light"] .theme-switch .sun { display: none; }
+[data-theme="light"] .theme-switch .moon { display: block; }
+
+/* The top bar has one more item, so it needs to be tighter when the AI twin's panel is beside it */
+@media (min-width: 1100px) and (max-width: 1279px) {
+  body.twin-open nav { padding-inline: 1.5rem; white-space: nowrap; }
+  body.twin-open .nav-links { gap: .8rem; }
+  body.twin-open .nav-links a { font-size: .72rem; }
+  body.twin-open .nav-right { gap: .5rem !important; }
+}
+
+.theme-turning::view-transition-old(root), .theme-turning::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Light: the same blue, teal and orange, deepened until they read as text on white */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f6fb;
+  --bg2: #ffffff;
+  --bg3: #e9eef6;
+  --surface: #eaeff7;
+  --border: rgba(20, 38, 74, .13);
+  --border-accent: rgba(26, 95, 208, .4);
+  --text: #0f1626;
+  --muted: #505b74;
+  --accent: #1a5fd0;
+  --accent2: #00735d;
+  --accent3: #b93a17;
+  --glow: rgba(26, 95, 208, .1);
+}
+[data-theme="light"] .grid-bg {
+  background-image: linear-gradient(rgba(26, 95, 208, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(26, 95, 208, .055) 1px, transparent 1px);
+}
+[data-theme="light"] nav { background: rgba(243, 246, 251, .88); }
+[data-theme="light"] .btn-primary, [data-theme="light"] .nav-cta:hover { color: #fff; }
+[data-theme="light"] .btn-ghost { border-color: rgba(20, 38, 74, .28); }
+[data-theme="light"] .btn-ghost:hover { border-color: var(--accent); }
+[data-theme="light"] .orbit-ring { border-color: rgba(20, 38, 74, .17); }
+[data-theme="light"] .tech-tag { background: var(--bg2); }
+[data-theme="light"] .form-group input, [data-theme="light"] .form-group textarea { border-color: rgba(20, 38, 74, .28); }
+[data-theme="light"] .form-group input:focus, [data-theme="light"] .form-group textarea:focus { border-color: var(--accent); }
+[data-theme="light"] .form-group ::placeholder { opacity: .85; }
+/* The GitHub icon's tint is white, set inline */
+[data-theme="light"] .cl-icon[style*="255,255,255"] { background: var(--surface) !important; }
+@media (max-width: 900px) {
+  [data-theme="light"] .nav-links { background: rgba(243, 246, 251, .97); }
+  .nav-right { gap: .6rem !important; }
+}
+
+/* Light: the AI twin. A colour written directly in twin/twin.css needs its light partner here. */
+[data-theme="light"] .twin { color-scheme: light; scrollbar-color: #b3bdd0 transparent; border-color: var(--border); }
+[data-theme="light"] .twin-orb i { border-color: rgba(20, 38, 74, .25); }
+[data-theme="light"] .twin.busy .twin-orb i { border-color: rgba(20, 38, 74, .45); }
+[data-theme="light"] .twin-launch { background: var(--bg2); border-color: rgba(20, 38, 74, .2); box-shadow: 0 10px 30px rgba(20, 38, 74, .18); }
+[data-theme="light"] .twin-launch:hover { border-color: var(--accent); }
+[data-theme="light"] :is(.twin header p, .twin-hello p, .twin-starts span, .twin-a .soft, .twin-trace, .twin-card label, .twin-card small, .twin > form p, .twin > form p button, .twin-tour small) { color: var(--muted); }
+[data-theme="light"] :is(.twin, .twin-card) ::placeholder { color: #626d86; }
+[data-theme="light"] :is(.twin-starts button, .twin-next button, .twin-card, .twin-tour, .twin-tour button) { border-color: rgba(20, 38, 74, .18); }
+[data-theme="light"] :is(.twin textarea, .twin-card input) { border-color: rgba(20, 38, 74, .3); }
+[data-theme="light"] :is(.twin-starts button, .twin-next button):hover { border-color: var(--accent); }
+[data-theme="light"] .twin-proof button { border-color: rgba(0, 115, 93, .45); color: var(--accent2); }
+[data-theme="light"] .twin-card .when { color: var(--accent2); }
+[data-theme="light"] .twin-card .bad { color: var(--accent3); }
+[data-theme="light"] :is(.twin-card a, .twin-match .ask > b) { color: var(--accent); }
+[data-theme="light"] .twin-match .part > b { color: #855200; }
+[data-theme="light"] :is(.center-core.twin-door, .twin-q, .twin-proof button.on, .twin-card button, .twin-do, .twin > form .go, .twin .back, .twin-tour button:last-child) { color: #fff; }
+[data-theme="light"] .twin-tour { background: var(--bg2); box-shadow: 0 16px 50px rgba(20, 38, 74, .25); }
+[data-theme="light"] .twin-tour button:last-child { border-color: var(--accent); }
+[data-theme="light"] .twin-spot:not(.rest) { box-shadow: 0 0 0 200vmax rgba(15, 22, 38, .5); }
+@media (max-width: 1099px) { [data-theme="light"] .twin { box-shadow: 0 0 60px rgba(20, 38, 74, .3); } }
