@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "api"))
 import chat  # noqa: E402
-from _brain import build, from_notes, guard, recall  # noqa: E402
+from _brain import TOOLS, build, clean_args, from_notes, guard, recall, tool_for  # noqa: E402
 from _notes import NOTES  # noqa: E402
 
 
@@ -55,6 +55,23 @@ class Brain(unittest.TestCase):
         system, messages = build([{"role": "user", "content": "SENTINEL"}], [], None, False)
         self.assertNotIn("SENTINEL", system)
         self.assertIn("SENTINEL", messages[-1]["content"])
+
+
+    def test_tools_are_recognised_without_a_model(self):
+        for text, want in {
+            "Can I book an appointment with you?": "request_call", "let's schedule a call": "request_call",
+            "I'd like to leave a message": "send_message", "save your contact": "save_contact",
+            "are you a fit for this role?": "match_job", "give me a tour": "start_tour",
+            "Have you built a chat interface?": None, "How do you handle tool calling?": None,
+        }.items():
+            self.assertEqual(tool_for(text), want, text)
+        for n in NOTES:
+            self.assertIsNone(tool_for(n["ask"]), n["ask"])
+
+    def test_tool_arguments_are_checked(self):
+        self.assertEqual(clean_args("request_call", {"date": "2027-01-05", "time": "3pm", "topic": 5, "evil": "x"}),
+                         {"date": "2027-01-05"})
+        self.assertEqual(clean_args("start_tour", {"a": "b"}), {})
 
 
 class Endpoint(unittest.TestCase):
@@ -115,6 +132,21 @@ class Endpoint(unittest.TestCase):
         self.assertEqual(self.said(events), "ab")
         self.assertEqual((events[-1]["live"], events[-1]["tokens"]), (True, 1100))
         self.assertNotIn("secret-key", sent[0].full_url + sent[0].data.decode() + json.dumps(events))
+
+    def test_opens_a_tool(self):
+        call = [{"candidates": [{"content": {"parts": [{"functionCall": {
+            "name": "request_call", "args": {"date": "2027-01-05", "time": "15:00"}}}]}, "finishReason": "STOP"}]}]
+        events, sent = self.gemini([call], "Can we talk on Tuesday at 3?")
+        self.assertEqual([e["t"] for e in events], ["guard", "recall", "text", "tool", "done"])
+        self.assertEqual(events[2]["text"], TOOLS["request_call"]["say"])
+        self.assertEqual(events[3], {"t": "tool", "name": "request_call", "args": {"date": "2027-01-05", "time": "15:00"}})
+        self.assertIn("functionDeclarations", sent[0].data.decode())
+        unknown = [{"candidates": [{"content": {"parts": [{"functionCall": {"name": "wire_money"}}, {"text": "hm"}]},
+                                    "finishReason": "STOP"}]}]
+        self.assertNotIn("tool", [e["t"] for e in self.gemini([unknown])[0]])
+
+    def test_tools_work_without_a_model(self):
+        self.assertEqual(self.ask("Can I book an appointment?")[1][3]["name"], "request_call")
 
     def test_second_model_takes_over(self):
         events, sent = self.gemini([429, self.GOOD])

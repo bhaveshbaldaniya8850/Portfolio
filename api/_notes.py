@@ -145,7 +145,7 @@ NOTES = [
          proof=("#achievements .ach-card", "Adivasi"), ask="What do you do outside work?"),
     dict(id="contact", title="Reaching the real me",
          text="For roles, projects, pay, dates or anything that needs a decision, talk to the human: "
-              "bhaveshbaldaniya8850@gmail.com, or the contact form on this page. I'm open to hearing about GenAI "
+              "bhaveshbaldaniya8850@gmail.com, or ask me here to open a call request or a message form. I'm open to hearing about GenAI "
               "engineering roles, and I take on consulting and freelance AI projects.",
          words="contact email hire hiring available availability role job opportunity freelance consulting salary pay ctc rate notice period "
                "relocate remote visa interview call meeting schedule start join phone reach talk offer",

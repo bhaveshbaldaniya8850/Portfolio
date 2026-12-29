@@ -3,6 +3,7 @@ POST /api/chat: the AI twin. Streams one JSON object per line.
 
 {"t":"guard"}   what the guard thought       {"t":"recall"}  the notes found, with scores
 {"t":"why"}     why the model failed, previews only
+{"t":"tool"}    a form or button for the page to show
 {"t":"text"}    a piece of the answer        {"t":"done"}    timing, tokens, follow-ups
 
 Settings, in Vercel under Environment Variables and never in this repository:
@@ -16,6 +17,7 @@ import re
 import sys
 import time
 from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
@@ -23,7 +25,8 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _notes import NOTES  # noqa: E402
-from _brain import build, follow_ups, from_notes, guard, recall, search_text  # noqa: E402
+from _brain import (TOOLS, build, clean_args, follow_ups, from_notes, guard, recall, search_text,  # noqa: E402
+                    tool_for)
 
 # Each model has its own free allowance, so the second one takes over when the first runs out.
 MODELS = os.environ.get("TWIN_MODEL") or "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
@@ -88,6 +91,14 @@ def clean(body):
     return out, match
 
 
+def local_time(body):
+    """The visitor's date and time in words, from their clock's offset in minutes."""
+    offset = body.get("offset")
+    if type(offset) is not int or abs(offset) > 840:
+        return ""
+    return (datetime.now(timezone.utc) + timedelta(minutes=offset)).strftime("%A %Y-%m-%d %H:%M")
+
+
 def scrub(text):
     """Take out email addresses and phone numbers: visitors' contact details need not go to Google."""
     text = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[email]", text)
@@ -95,7 +106,7 @@ def scrub(text):
 
 
 def stream_gemini(model, body, key):
-    """Yield pieces of text, then a dict with the token counts."""
+    """Yield pieces of text and any tool call, then the token count."""
     request = Request(f"{API}{quote(model)}:streamGenerateContent?alt=sse", json.dumps(body).encode(),
                       {"content-type": "application/json", "x-goog-api-key": key})
     usage, reason = {}, None
@@ -111,6 +122,9 @@ def stream_gemini(model, body, key):
                 for part in (candidate.get("content") or {}).get("parts") or []:
                     if part.get("text") and not part.get("thought"):
                         yield part["text"]
+                    call = part.get("functionCall") or {}
+                    if call.get("name") in TOOLS:
+                        yield {"tool": call["name"], "args": clean_args(call["name"], call.get("args"))}
     if reason not in ("STOP", "MAX_TOKENS"):
         raise RuntimeError(f"stopped: {reason}")
     yield {"tokens": usage.get("totalTokenCount", 0)}
@@ -126,12 +140,14 @@ def ask_model(system, messages, key, match):
         "generationConfig": {"maxOutputTokens": 1400 if match else 800, "thinkingConfig": {"thinkingLevel": "MINIMAL"}},
         "store": False,  # keep visitors' chats out of the Google project's logs
     }
+    if not match:
+        body["tools"] = [{"functionDeclarations": [t["declaration"] for t in TOOLS.values()]}]
     models = [m.strip() for m in MODELS.split(",") if m.strip()]
     for i, model in enumerate(models):
         started = False
         try:
             for piece in stream_gemini(model, body, key):
-                started = started or isinstance(piece, str)
+                started = True
                 yield piece
             return
         except Exception:
@@ -152,7 +168,8 @@ class handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("content-length") or 0)
             if not 0 < size <= MAX_BODY:
                 raise ValueError("That is a bit long for me.")
-            messages, match = clean(json.loads(self.rfile.read(size)))
+            body = json.loads(self.rfile.read(size))
+            messages, match = clean(body)
         except ValueError as e:  # includes bad JSON
             bad_json = isinstance(e, (json.JSONDecodeError, UnicodeDecodeError))
             return self.fail(400, "That request was not in a form I understand." if bad_json else str(e))
@@ -173,7 +190,7 @@ class handler(BaseHTTPRequestHandler):
             {"id": n["id"], "title": n["title"], "score": s} for n, s in hits],
             "proofs": {n["id"]: [n["title"], *n["proof"]] for n in NOTES}})
 
-        first, usage, said, live = None, {}, "", True
+        first, usage, said, live, tool = None, {}, "", True, None
         try:
             key = os.environ.get("GEMINI_API_KEY", "").strip()
             if not key:
@@ -181,8 +198,10 @@ class handler(BaseHTTPRequestHandler):
             if self.headers.get("x-vercel-ip-country") in FREE_TIER_EXCLUDES and not paid():
                 raise RuntimeError("free tier not allowed in this country")
             safe = [{**m, "content": scrub(m["content"])} for m in messages]
-            for piece in ask_model(*build(safe, hits, trick, match), key, match):
-                if isinstance(piece, dict):
+            for piece in ask_model(*build(safe, hits, trick, match, local_time(body)), key, match):
+                if isinstance(piece, dict) and "tool" in piece:
+                    tool = tool or piece
+                elif isinstance(piece, dict):
                     usage = piece
                 else:
                     first = first or time.time()
@@ -198,8 +217,14 @@ class handler(BaseHTTPRequestHandler):
             if os.environ.get("VERCEL_ENV") == "preview":  # the full reason, on preview sites only
                 self.send({"t": "why", "why": why, "detail": str(detail)[:500]})
             live = False
-            if not said:
+            if not said and not tool and not match and not trick and tool_for(question):
+                tool = {"tool": tool_for(question), "args": {}}
+            if not said and not tool:
                 self.send({"t": "text", "text": from_notes(hits, trick, match, question)})
+        if tool:
+            if not said:
+                self.send({"t": "text", "text": TOOLS[tool["tool"]]["say"]})
+            self.send({"t": "tool", "name": tool["tool"], "args": tool["args"]})
         self.send({"t": "done", "live": live, "ms": round((time.time() - start) * 1000),
                    "first_ms": round((first - start) * 1000) if first else None,
                    "tokens": usage.get("tokens", 0),
