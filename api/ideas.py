@@ -75,8 +75,8 @@ class handler(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "That request was not in a form I understand."})
         if body.get("out"):
             return self.reply(200, {"ok": True}, self.cookie("", 0))
-        if not Store(self.headers).ready():
-            return self.reply(503, {"error": "The list is not set up yet. It needs a connected store and IDEAS_PASSWORD."})
+        if self.not_set_up():
+            return
         who, now = self.headers.get("x-real-ip") or self.client_address[0], time.time()
         if len(_wrong) > 5000:
             _wrong.clear()
@@ -92,7 +92,19 @@ class handler(BaseHTTPRequestHandler):
         until = str(int(now) + SIGNED_IN)
         self.reply(200, {"ok": True}, self.cookie(f"{until}.{sign(until)}", SIGNED_IN))
 
+    def not_set_up(self):
+        missing = Store(self.headers).missing()
+        if missing:
+            names = sorted(k for k in os.environ if "BLOB" in k or "IDEAS" in k)  # names only, never values
+            print(f"ideas: not set up: needs {missing}, has {names}", file=sys.stderr, flush=True)
+            where = "Preview" if os.environ.get("VERCEL_ENV") == "preview" else "Production"
+            self.reply(503, {"error": f"The list is not set up yet. In Vercel, {where} still needs {' and '.join(missing)}, "
+                                      "and then a new deployment."})
+        return bool(missing)
+
     def for_owner(self, run):
+        if self.not_set_up():
+            return
         try:
             jar = SimpleCookie(self.headers.get("cookie", ""))
         except CookieError:

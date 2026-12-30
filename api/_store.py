@@ -37,8 +37,13 @@ class Store:
         # Ideas typed on preview sites are our own tests, so they get a list of their own
         self.folder = "live/" if os.environ.get("VERCEL_ENV") == "production" else "test/"
 
+    def missing(self):
+        """What still has to be set up in Vercel, in words. Empty when the list works."""
+        return ([] if self.token and self.store else ["a connected Blob store"]) + \
+            ([] if password() else [f"IDEAS_PASSWORD with at least {MIN_PASSWORD} characters"])
+
     def ready(self):
-        return bool(self.token and self.store and password())
+        return not self.missing()
 
     def _send(self, method, url, data=None, headers=None, timeout=6):
         request = Request(url, data, {"authorization": f"Bearer {self.token}", "x-api-version": "13",

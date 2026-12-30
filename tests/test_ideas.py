@@ -98,6 +98,9 @@ class Ideas(unittest.TestCase):
                 self.make()
                 self.assertEqual(json.loads(self.call("chat", "GET")[1])["saves"], 0)
                 self.assertEqual(self.call("ideas", "POST", body={"password": off.get("IDEAS_PASSWORD", WORD)})[0], 503)
+                status, text = self.call("ideas", "GET")
+                self.assertEqual((status, "IDEAS_PASSWORD" in text, "Blob store" in text),
+                                 (503, "IDEAS_PASSWORD" in off, "BLOB_READ_WRITE_TOKEN" in off))
         self.assertEqual(self.blob.files, {})
         self.assertEqual(json.loads(self.call("chat", "GET")[1])["saves"], 60)
 
