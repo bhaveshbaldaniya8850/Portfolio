@@ -53,9 +53,9 @@
 
   const CHANGES = 2;   // then it is time to talk to the real Bhavesh
   const MODES = {
-    '': ['Ask me anything about my work', 'Ask', 600],
-    match: ['Paste the job description here', 'Match', 6000],
-    build: ['Describe an app, like a tip splitter', 'Build', 400],
+    '': ['Ask about my work', 'Ask', 600],
+    match: ['Paste the job post', 'Match', 6000],
+    build: ['Describe your app idea', 'Build', 400],
     change: ['What should I change?', 'Change', 400],
   };
   function setMode(to) {
@@ -70,6 +70,7 @@
       (saves ? ` App ideas and the apps made are saved for Bhavesh for ${saves} days.` : '');
     hint.replaceChildren(...(mode ? [notice + ' ', el('button', { type: 'button', onclick: () => { setMode(''); box.focus(); } }, 'Back to questions')] : [notice]));
     box.style.height = '';
+    box.style.overflowY = '';
   }
 
   function open() {
@@ -113,7 +114,13 @@
   }
 
   // ------------------------------------------------------------ ask and stream
-  const grow = () => { box.style.height = ''; box.style.height = Math.min(box.scrollHeight + 2, innerHeight * .4) + 'px'; };
+  // The box grows with the text, and scrolls only once it can't grow any more
+  const grow = () => {
+    box.style.height = '';
+    const most = Math.round(innerHeight * .4), need = box.scrollHeight + 2;
+    if (box.value) box.style.height = Math.min(need, most) + 'px';
+    box.style.overflowY = box.value && need > most ? 'auto' : 'hidden';
+  };
   const nearEnd = () => log.scrollHeight - log.scrollTop - log.clientHeight < 140;
   // Follow the answer, but never push the latest question off the top
   const toEnd = () => {
