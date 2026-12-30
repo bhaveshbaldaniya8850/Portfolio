@@ -17,7 +17,10 @@ Start with believable example data so it never looks empty.
 - One thoughtful touch the visitor did not ask for.
 - It looks designed for this subject. Choose colours, type and shapes that belong to it. Avoid the stock look: purple \
 gradients, rows of identical rounded cards, emoji as icons. Draw icons and pictures as inline SVG.
-- It fits any width from 320 pixels up, has readable contrast, real labels and visible keyboard focus.
+- Many visitors are on a phone. Write the styles for a screen 340 pixels wide first, with nothing cut off and no \
+sideways scrolling: let rows wrap, use minmax(0, 1fr) in grids, and make things to tap at least 40 pixels tall. Then \
+use the extra room from 700 pixels up.
+- It has readable contrast, real labels and visible keyboard focus.
 
 Limits of the place it runs in
 - No network at all: no external scripts, styles, fonts, images or requests. Use system font stacks.
