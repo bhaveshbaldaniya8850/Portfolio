@@ -22,6 +22,7 @@
   let busy = false;
   let paid = false;    // on Google's free plan, visitors are told that it may use what they type
   let extras = false;  // whether the app builder is switched on
+  let saves = 0;       // for how many days app ideas are kept for Bhavesh, or 0 if they are not
   let mode = '';       // what the box expects: a question, or one of MODES
   let app = null;      // the app being built: {idea, changes, html, title}
   let spot = null, spotTimer = 0, spotButton = null;
@@ -65,7 +66,8 @@
     box.placeholder = words;
     box.setAttribute('aria-label', words);
     go.textContent = verb;
-    const notice = 'Gemini can be wrong. ' + (paid ? 'Please leave out private details.' : 'Google may read and use what you type.');
+    const notice = 'Gemini can be wrong. ' + (paid ? 'Please leave out private details.' : 'Google may read and use what you type.') +
+      (saves ? ` App ideas and the apps made are saved for Bhavesh for ${saves} days.` : '');
     hint.replaceChildren(...(mode ? [notice + ' ', el('button', { type: 'button', onclick: () => { setMode(''); box.focus(); } }, 'Back to questions')] : [notice]));
     box.style.height = '';
     box.style.overflowY = '';
@@ -80,6 +82,7 @@
       fetch('/api/chat').then(r => r.json()).then(d => {
         paid = d.paid === true;
         extras = d.extras === true;
+        saves = Number(d.saves) || 0;
         setMode(mode);
         if (extras) log.querySelector('.twin-starts')?.prepend(el('button', { type: 'button', className: 'star', onclick: () => { setMode('build'); box.focus(); } }, 'Build me an app'));
       }).catch(() => {});
@@ -300,6 +303,7 @@
   const about = () => 'App idea: ' + app.idea + (app.title ? `\nYour AI twin made me a quick demo called "${app.title}".` : '') +
     (app.changes.length ? '\nI also asked for:\n' + app.changes.map(c => '- ' + c).join('\n') : '') + '\n\nI would like to talk about building it properly.';
   const connect = () => addTool('request_call', { topic: about() });
+  const credit = () => 'A demo by Bhavesh\u2019s AI twin. ' + (saves ? 'Only you and Bhavesh can see it.' : 'Only you can see it.');
 
   async function make(idea, change = '', bubble = true) {
     if (busy) return;
@@ -339,7 +343,7 @@
     const finished = (html, ms) => { summary.textContent = `${html.split('\n').length} lines, ${(ms / 1000).toFixed(0)} s`; trace.open = false; };
 
     try {
-      await eachEvent(await post({ mode: 'build', idea, change, html: before?.html }), m => {
+      await eachEvent(await post({ mode: 'build', idea, change, html: before?.html, told: saves > 0, key: before?.key }), m => {
         if (m.t === 'text') take(m.text); else if (m.t === 'done') done = m;
       });
       const html = page(raw);
@@ -351,10 +355,10 @@
         if (extras) button('Try another idea', () => { setMode('build'); box.focus(); });
       } else if (html && done?.live && /<\/html>$/i.test(html)) {
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        app = { idea, html, changes: change ? [...before.changes, change] : [], title: (doc.title || 'Your app').trim().slice(0, 60) };
+        app = { idea, html, key: done.key, changes: change ? [...before.changes, change] : [], title: (doc.title || 'Your app').trim().slice(0, 60) };
         finished(html, done.ms);
         const left = CHANGES - app.changes.length;
-        studio.show(html, app.title, 'A demo by Bhavesh\u2019s AI twin. Only you can see it.', !left);
+        studio.show(html, app.title, credit(), !left);
         messages.push({ role: 'user', content: change ? 'Change the app: ' + change : 'Build me an app: ' + idea },
           { role: 'assistant', content: `(I ${change ? 'changed' : 'built'} a small demo app called "${app.title}" and showed it.)` });
         const note = doc.querySelector('meta[name="note"]')?.content.trim().slice(0, 240) || '';
@@ -368,7 +372,7 @@
     } catch (e) {
       app = before;
       if (before) {
-        studio.show(before.html, before.title, 'A demo by Bhavesh\u2019s AI twin. Only you can see it.');
+        studio.show(before.html, before.title, credit());
         trace.remove();
         answer.textContent = e.say || 'That change didn\u2019t work out, so I put your app back as it was. You can ask again.';
         if (!e.say) setMode('change');
