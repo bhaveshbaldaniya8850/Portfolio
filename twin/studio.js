@@ -10,8 +10,11 @@ const twinStudio = (el, onHide) => {
   const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'";
   const policy = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${POLICY}">`;
 
+  // Form fields and long words can push a page wider than a phone. These have no weight, so the app's own styles win.
+  const fit = `<style>@media (max-width: 700px) { :where(body, body *:not(svg, img, canvas, video, h1, h2, h3, button)) { min-width: 0; } :where(body) { overflow-wrap: break-word; } :where(img, svg, canvas, video, input, select, textarea) { max-width: 100%; } :where(svg) { flex-shrink: 0; } }</style>`;
+
   // While it is being written: redraw from what has arrived so far. Scripts set this way do not run.
-  const easel = `<!doctype html><html><head>${policy}<style id="still">*,*::before,*::after{animation:none!important;transition:none!important}</style><style id="s"></style></head><body><script>
+  const easel = `<!doctype html><html><head>${policy}${fit}<style id="still">*,*::before,*::after{animation:none!important;transition:none!important}</style><style id="s"></style></head><body><script>
     addEventListener('message', e => {
       if (e.source !== parent) return;
       const d = new DOMParser().parseFromString(e.data, 'text/html');
@@ -40,12 +43,12 @@ const twinStudio = (el, onHide) => {
     });
     addEventListener('submit', e => e.preventDefault());
   })()<\/script>`;
-  const wrap = html => '<!doctype html>' + policy + helper + html.replace(/^\s*<!doctype[^>]*>/i, '');
+  const wrap = html => '<!doctype html>' + policy + fit + helper + html.replace(/^\s*<!doctype[^>]*>/i, '');
 
   const name = el('b', {}, '');
   const state = el('span', {}, '');
   state.setAttribute('role', 'status');
-  const save = el('button', { type: 'button', hidden: true, onclick: () => download() }, 'Download');
+  const save = el('button', { type: 'button', hidden: true, onclick: () => download(current, title) }, 'Download');
   const hideButton = el('button', { type: 'button', onclick: () => hide() }, 'Close');
   const code = el('pre', { className: 'twin-code' });
   code.setAttribute('aria-hidden', 'true');
@@ -129,10 +132,11 @@ const twinStudio = (el, onHide) => {
     newFrame(wrap(html));
     reveal();
   }
-  function download() {
-    const url = URL.createObjectURL(new Blob([wrap(current)], { type: 'text/html' }));
-    el('a', { href: url, download: (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app') + '.html' }).click();
+  // The file keeps the policy, so an app opened from the downloads folder has no network either
+  function download(html, label) {
+    const url = URL.createObjectURL(new Blob([wrap(html)], { type: 'text/html' }));
+    el('a', { href: url, download: (label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app') + '.html' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
-  return { start, show, say, hide, reveal, get hidden() { return stage.hidden; } };
+  return { start, show, say, hide, reveal, download, get hidden() { return stage.hidden; } };
 };

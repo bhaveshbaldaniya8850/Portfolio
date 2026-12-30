@@ -87,14 +87,26 @@
       row.remove();
       summary();
     });
-    const open = el('button', { type: 'button', onclick: async () => {
-      open.disabled = true;
-      try {
-        const { html, title } = await call('GET', '?key=' + idea.key);
-        studio.show(html, title || 'App', 'Made for a visitor. It runs locked away from your site.');
-      } catch (e) { trouble(e); } finally { open.disabled = false; }
-    } }, 'Open the app');
-    row.append(el('div', { className: 'do' }, ...(idea.app ? [open] : []), remove));
+    const withApp = (words, className, run) => {
+      const button = el('button', { type: 'button', className, onclick: async () => {
+        button.disabled = true;
+        try {
+          const { html, title } = await call('GET', '?key=' + idea.key);
+          await run(html, title || 'App', button);
+        } catch (e) { trouble(e); } finally { button.disabled = false; }
+      } }, words);
+      return button;
+    };
+    const app = idea.app ? [
+      withApp('Open the app', '', (html, title) => studio.show(html, title, 'Made for a visitor. It runs locked away from your site.')),
+      withApp('Copy code', 'plain', async (html, title, button) => {
+        try { await navigator.clipboard.writeText(html); } catch { throw new Error('Your browser didn\u2019t allow copying. Use Download instead.'); }
+        button.textContent = 'Copied';
+        setTimeout(() => { button.textContent = 'Copy code'; }, 2000);
+      }),
+      withApp('Download', 'plain', (html, title) => studio.download(html, title)),
+    ] : [];
+    row.append(el('div', { className: 'do' }, ...app, remove));
     return row;
   }
 
