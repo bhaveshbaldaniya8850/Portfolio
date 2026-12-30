@@ -35,6 +35,6 @@ main :is(button, input):focus-visible { outline: 2px solid var(--accent2); outli
 #list .facts { margin: .3rem 0 0; color: var(--muted); font-size: .9rem; }
 #list ul { margin: .7rem 0 0; padding-left: 1.1rem; font-size: .95rem; overflow-wrap: anywhere; }
 #list li li { padding: .1rem 0; border: 0; }
-#list .do { display: flex; gap: .4rem; margin-top: .85rem; }
+#list .do { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .85rem; }
 #after { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; padding-top: 1.25rem; }
 #list .do > .plain:first-child, #wipe { margin-left: -.7rem; }

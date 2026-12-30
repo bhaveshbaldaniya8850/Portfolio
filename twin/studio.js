@@ -48,7 +48,7 @@ const twinStudio = (el, onHide) => {
   const name = el('b', {}, '');
   const state = el('span', {}, '');
   state.setAttribute('role', 'status');
-  const save = el('button', { type: 'button', hidden: true, onclick: () => download() }, 'Download');
+  const save = el('button', { type: 'button', hidden: true, onclick: () => download(current, title) }, 'Download');
   const hideButton = el('button', { type: 'button', onclick: () => hide() }, 'Close');
   const code = el('pre', { className: 'twin-code' });
   code.setAttribute('aria-hidden', 'true');
@@ -132,10 +132,11 @@ const twinStudio = (el, onHide) => {
     newFrame(wrap(html));
     reveal();
   }
-  function download() {
-    const url = URL.createObjectURL(new Blob([wrap(current)], { type: 'text/html' }));
-    el('a', { href: url, download: (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app') + '.html' }).click();
+  // The file keeps the policy, so an app opened from the downloads folder has no network either
+  function download(html, label) {
+    const url = URL.createObjectURL(new Blob([wrap(html)], { type: 'text/html' }));
+    el('a', { href: url, download: (label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app') + '.html' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
-  return { start, show, say, hide, reveal, get hidden() { return stage.hidden; } };
+  return { start, show, say, hide, reveal, download, get hidden() { return stage.hidden; } };
 };
