@@ -308,7 +308,7 @@ class handler(BaseHTTPRequestHandler):
         wanted = not (tool or match or trick or (said and not live)) and tool_for(question, tools)
         if wanted:
             tool = {"tool": wanted, "args": {"idea": question} if wanted == "build_app" else {}}
-        wish = bool(app) and not trick and ("[[wish]]" in said or not said and not tool and is_wish(question, app))
+        wish = bool(app) and not trick and not tool and ("[[wish]]" in said or is_wish(question, app))
         if not live and not said and not tool:
             self.send({"t": "text", "text": wish_answer(app) if wish else from_notes(hits, trick, match, question)})
         if wish and app["title"]:

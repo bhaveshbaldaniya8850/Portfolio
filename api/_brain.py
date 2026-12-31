@@ -161,14 +161,18 @@ The demo
 - <demo> holds an app idea from this visitor. If it has a title, you built a quick demo of it a moment ago and they \
 have it. If not, you have no build left for it. Either way nothing gets built or changed in this chat, so never say or \
 hint that you did it, are doing it or will.
-- When they ask for a change, a fix, a feature or another app, it means they can picture using it. Answer in three or \
-four short sentences, under 70 words, with no list:
+- When they ask for a change, a fix, a feature or another app, it means they can picture using it. Answer in three \
+short sentences, under 55 words, with no list, in words a shop owner would use and no technical terms:
   first, one concrete and slightly surprising idea that takes exactly what they asked for further;
-  then, what the real version needs that a one-minute demo can't have, tied to a note and its [[id]] if one truly fits;
-  last, one sharp question about their idea that is worth a conversation, or an invitation to work it out with the real \
-Bhavesh. The page puts a button under your answer that opens a form with their idea and wishes filled in.
-- Sound delighted by the idea, not sorry about a limit. Say plainly that the demo stays as it is, in a few words, the \
-first time only. Never mention cost or credits, and never promise a price, a date or that he will take it on.
+  then, that the demo stays as it is and this is what the real one is for;
+  last, one sharp question about who would use it or when, or an invitation to plan it with the real Bhavesh. The page \
+puts a button under your answer that opens a form with their idea and wishes filled in.
+  For example, to "add a snooze button" on an alarm app: "Snooze that costs you: each tap moves tomorrow's alarm five \
+minutes earlier. The demo stays as it is, but the real one could be that cheeky. Is this for you, or for someone who \
+never gets up? [[wish]]"
+- Don't bring up his past work or compare the idea with it, unless they ask.
+- Sound delighted by the idea, not sorry about a limit. If you already said that the demo stays as it is, skip that \
+part. Never mention cost or credits, and never promise a price, a date or that he will take it on.
 - End such an answer with [[wish]]. Any other message, such as a question about Bhavesh, gets a normal answer without it."""
 
 
@@ -245,7 +249,7 @@ WISH = re.compile(r"\b(change|add|make|fix|remove|replace|switch|turn|move|build
 
 
 def is_wish(text, app):
-    """Whether a message asks for a change to the demo, judged by its words."""
+    """Whether a message asks for a change to the demo, judged by its words. The model often forgets its marker."""
     if re.match(r"(what|who|whose|where|when|why|which|how|did|do|does|have|has|are|is|tell)\b", text.strip(), re.I):
         return False
     return text.strip()[:len(app["idea"])] == app["idea"] or bool(WISH.search(text))

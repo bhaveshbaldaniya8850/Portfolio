@@ -92,6 +92,10 @@ class Ideas(unittest.TestCase):
         self.assertNotIn("tool", [e["t"] for e in events])
         self.assertEqual(len(self.sent), 1)  # one short answer, and no build
         self.assertNotIn("build_app", self.sent[0])
+        # The real model often leaves the marker out
+        self.assertTrue(self.wish("make the lyrics show line by line while a song plays", "Karaoke!", title="")[-1]["wish"])
+        for other in ("Where did you study?", "What did you build with MCP?", "thanks!"):
+            self.assertFalse(self.wish(other, "Sure.")[-1]["wish"], other)
         self.assertFalse(self.wish("where did you study?", "At TEC. [[education]]", key=done["key"])[-1]["wish"])
         me = self.sign_in()
         [idea] = self.listed(**me)
