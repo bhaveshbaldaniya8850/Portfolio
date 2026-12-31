@@ -6,10 +6,8 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, unquote, urlsplit
 
 
-class Answer(io.BytesIO):
-    def __init__(self, data):
-        super().__init__(data)
-        self.headers = {"etag": '"' + hashlib.md5(data).hexdigest() + '"'}
+def etag(data):
+    return '"' + hashlib.md5(data).hexdigest() + '"'
 
 
 class FakeBlob:
@@ -26,11 +24,11 @@ class FakeBlob:
             name = unquote(url.path)[1:]
             if name not in self.files:
                 raise HTTPError(request.full_url, 404, "gone", {}, io.BytesIO(b""))
-            return Answer(self.files[name])
+            return io.BytesIO(self.files[name])
         answer = {}
         if method == "PUT":
             name, old = query["pathname"], request.get_header("X-if-match")
-            if old and (name not in self.files or Answer(self.files[name]).headers["etag"] != old):
+            if old and (name not in self.files or etag(self.files[name]) != old):
                 raise HTTPError(request.full_url, 412, "changed", {}, io.BytesIO(b"{}"))
             if name in self.files and request.get_header("X-allow-overwrite") != "1":
                 raise HTTPError(request.full_url, 400, "exists", {}, io.BytesIO(b"{}"))
@@ -38,9 +36,13 @@ class FakeBlob:
         elif method == "POST" and url.path.endswith("/delete"):
             for name in json.loads(request.data)["urls"]:
                 self.files.pop(name, None)
+        elif "url" in query:
+            if query["url"] not in self.files:
+                raise HTTPError(request.full_url, 404, "gone", {}, io.BytesIO(b"{}"))
+            answer = {"etag": etag(self.files[query["url"]])}
         else:
             names = sorted(n for n in self.files if n.startswith(query["prefix"]) and n > query.get("cursor", ""))
             page = names[:int(query["limit"])]
             more = len(names) > len(page)
             answer = {"blobs": [{"pathname": n} for n in page], "hasMore": more, "cursor": page[-1] if more else None}
-        return Answer(json.dumps(answer).encode())
+        return io.BytesIO(json.dumps(answer).encode())

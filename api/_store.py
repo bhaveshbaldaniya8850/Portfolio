@@ -51,15 +51,11 @@ class Store:
     def ready(self):
         return not self.missing()
 
-    def _send(self, *args, **kwargs):
-        return self._open(*args, **kwargs)[0]
-
-    def _open(self, method, url, data=None, headers=None, timeout=6):
-        """The answer and its etag, which changes with every write."""
+    def _send(self, method, url, data=None, headers=None, timeout=6):
         request = Request(url, data, {"authorization": f"Bearer {self.token}", "x-api-version": "13",
                                       "x-vercel-blob-store-id": self.store, **(headers or {})}, method=method)
         with urlopen(request, timeout=timeout) as response:
-            return response.read(), response.headers.get("etag") or ""
+            return response.read()
 
     @staticmethod
     def new_key():
@@ -74,16 +70,24 @@ class Store:
 
     def read(self, key):
         """One idea, or None if it is gone."""
-        return self._read(f"{self.folder}{key}.json")[0]
+        return self._read(f"{self.folder}{key}.json")
 
     def _read(self, name):
         try:
             # cache=0 skips Vercel's cache, which can be a minute behind
-            text, etag = self._open("GET", f"https://{self.store.lower()}.private.blob.vercel-storage.com/{name}?cache=0")
-            return json.loads(text), etag.removeprefix("W/")
+            return json.loads(self._send("GET", f"https://{self.store.lower()}.private.blob.vercel-storage.com/{name}?cache=0"))
         except HTTPError as e:
             if e.code == 404:
-                return None, ""
+                return None
+            raise
+
+    def _version(self, name):
+        """A file's etag, which changes with every write. Empty if there is no such file."""
+        try:
+            return json.loads(self._send("GET", f"{API}/?{urlencode({'url': name})}"))["etag"]
+        except HTTPError as e:
+            if e.code == 404:
+                return ""
             raise
 
     def count(self, month, change):
@@ -91,8 +95,8 @@ class Store:
         based on an old count, and then this reads it again. Returns what change returned."""
         name = f"{self.counts}{month}.json"
         for _ in range(5):
-            count, etag = self._read(name)
-            count = count or {}
+            etag = self._version(name)  # before the content: a write in between then makes ours fail, as it should
+            count = self._read(name) or {} if etag else {}
             answer = change(count)
             if answer:  # refused, so there is nothing to write
                 return answer
