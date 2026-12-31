@@ -11,7 +11,7 @@
 
   const OUTCOMES = {
     declined: 'My twin turned it down', failed: 'The builder didn\u2019t finish', left: 'They left before it was finished',
-    limit: 'The day\u2019s building was used up', earlier: 'The first version wasn\u2019t saved',
+    limit: 'The day\u2019s building was used up', asked: 'Asked for, not built', earlier: 'The first version wasn\u2019t saved',
   };
 
   async function call(method, query = '', body) {

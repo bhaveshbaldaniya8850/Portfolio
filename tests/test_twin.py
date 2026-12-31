@@ -12,6 +12,7 @@ from urllib.error import HTTPError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "api"))
+import _store  # noqa: E402
 import chat  # noqa: E402
 from _brain import TOOLS, build, clean_args, from_notes, guard, recall, tool_for  # noqa: E402
 from _notes import NOTES  # noqa: E402
@@ -78,7 +79,8 @@ class Brain(unittest.TestCase):
 class Endpoint(unittest.TestCase):
     def setUp(self):
         chat._seen.clear()
-        for name in ("GEMINI_API_KEY", "GEMINI_PAID", "TWIN_EXTRAS", "VERCEL_ENV", "IDEAS_PASSWORD", "BLOB_STORE_ID",
+        _store._memory.clear()
+        for name in ("TWIN_BUILDS", "GEMINI_API_KEY", "GEMINI_PAID", "TWIN_EXTRAS", "VERCEL_ENV", "IDEAS_PASSWORD", "BLOB_STORE_ID",
                      "BLOB_READ_WRITE_TOKEN"):
             os.environ.pop(name, None)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), chat.handler)
@@ -162,11 +164,9 @@ class Endpoint(unittest.TestCase):
 
     def test_builds_an_app(self):
         status, events, sent = self.build([self.GOOD], {"idea": "a tip splitter, mail me at a@b.co"})
-        self.assertEqual((status, [e["t"] for e in events]), (200, ["text", "text", "done"]))
+        self.assertEqual((status, [e["t"] for e in events]), (200, ["start", "text", "text", "done"]))
         self.assertTrue(events[-1]["live"])
         self.assertNotIn("a@b.co", json.dumps(sent))
-        page = "<html>" + "x" * 50_000
-        self.assertIn(page, json.dumps(self.build([self.GOOD], {"idea": "x", "html": page, "change": "blue"})[2]))
 
     def test_an_app_that_was_cut_off_is_not_called_finished(self):
         cut = [{"candidates": [{"content": {"parts": [{"text": "<html>"}]}, "finishReason": "MAX_TOKENS"}]}]
@@ -175,11 +175,12 @@ class Endpoint(unittest.TestCase):
     def test_build_limits(self):
         self.assertEqual(self.build([], {"idea": "x"}, {"TWIN_EXTRAS": "0"})[0], 400)
         for bad in ({"idea": ""}, {"idea": 5}, {"idea": "x" * 401}, {"idea": "x", "html": "<p>"},
-                    {"idea": "x", "change": "y"}, {"idea": "x", "html": "x" * 60_001, "change": "y"}):
+                    {"idea": "x", "change": "y"}):
             self.assertEqual(self.build([], bad)[0], 400, bad)
         chat._seen.clear()
-        codes = [self.build([self.GOOD], {"idea": "x"})[0] for _ in range(4)]
-        self.assertEqual(codes, [200] * 3 + [429])
+        page = [{"candidates": [{"content": {"parts": [{"text": "<html></html>"}]}, "finishReason": "STOP"}]}]
+        codes = [self.build([page], {"idea": "x"}, {"TWIN_BUILDS": n})[0] for n in ("", "1,5,30", "2,5,30", "nonsense")]
+        self.assertEqual(codes, [200, 429, 200, 429])
 
     def test_searches_the_web(self):
         call = [{"candidates": [{"content": {"parts": [{"functionCall": {

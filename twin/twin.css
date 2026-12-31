@@ -47,7 +47,7 @@
 .twin-hello h3 { font: 600 1.3rem/1.25 var(--font-display); letter-spacing: -.01em; margin-bottom: .25rem; text-wrap: balance; }
 .twin-hello p { color: #b4bacb; }
 .twin-starts { margin-top: 1.1rem; }
-.twin-starts .star { border-color: var(--accent2); }
+.twin-starts .star, .twin-next .star { border-color: var(--accent2); }
 .twin-starts button:hover, .twin-next button:hover, .twin-proof button:hover { border-color: var(--accent); }
 
 .twin-q { align-self: flex-end; max-width: 86%; padding: .5rem .85rem; border-radius: 14px 14px 3px 14px; background: var(--accent); color: #04101f; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -181,7 +181,7 @@
   .twin *, .twin-launch, .twin-launch *, .twin-spot, .twin.busy .twin-orb i { animation: none !important; transition: none !important; }
 }
 
-/* The studio, where an app is drawn while the twin writes it */
+/* The studio, where an app takes shape while the twin writes it, and then runs */
 .twin-studio {
   position: fixed; z-index: 1090; inset: 0; padding: 0 !important; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
   font: 15px/1.4 var(--font-body); animation: twin-stage .35s both;
@@ -193,26 +193,71 @@
 .twin-studio b { display: block; font: 600 .98rem/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .twin-studio span { display: block; font-size: .78rem; color: var(--muted); }
 .twin-studio button { flex: none; min-height: 38px; padding: 0 .95rem; border-radius: 19px; border: 1px solid var(--border-accent); background: none; color: inherit; font: inherit; font-size: .86rem; cursor: pointer; }
+.twin-studio .real { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 600; }
 .twin-studio button:hover { border-color: var(--accent); }
 .twin-studio button:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .twin-frame { flex: 1; min-height: 0; position: relative; }
 .twin-frame iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
-.twin-code {
-  position: absolute; inset: 0; margin: 0; padding: 1.2rem 1.4rem; overflow: hidden; display: flex; flex-direction: column-reverse;
-  background: var(--bg); color: var(--accent2); font: 13px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere;
-  transition: opacity .5s; pointer-events: none;
-}
-.twin-code.gone { opacity: 0; }
 .twin-studio.drawing header { position: relative; }
 .twin-studio.drawing header::after {
   content: ''; position: absolute; left: 0; bottom: -2px; height: 3px; width: 30%; background: var(--accent2); animation: twin-draw 1.5s ease-in-out infinite alternate;
 }
 @keyframes twin-draw { to { left: 70%; } }
 .twin-making { overflow: hidden; }
+
+/* The building site: a blueprint that puts itself together in the app's own colours */
+.twin-site {
+  --c1: #3b82f6; --c2: #22d3a5; --c3: #f0f4ff; --c4: #ffc56b; --c5: #7db6ff;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; overflow: hidden;
+  background: linear-gradient(rgba(125, 182, 255, .05) 1px, transparent 1px) 0 0 / 36px 36px, linear-gradient(90deg, rgba(125, 182, 255, .05) 1px, transparent 1px) 0 0 / 36px 36px, var(--bg);
+}
+.twin-yard { position: relative; width: min(60vw, 340px, 46vh); aspect-ratio: 4 / 5; perspective: 1100px; margin-bottom: 1.4rem; }
+.twin-glow { position: absolute; inset: 4% -22%; border-radius: 50%; background: conic-gradient(var(--c1), var(--c2), var(--c4), var(--c5), var(--c1)); filter: blur(64px); opacity: .3; animation: twin-turn 14s linear infinite; }
+.twin-sheet {
+  position: absolute; inset: 0; padding: 5%; display: grid; grid-template: 9% 30% 17% repeat(3, 7%) 11% / repeat(3, 1fr); gap: 2.6%;
+  transform-style: preserve-3d; border: 1.5px solid rgba(125, 182, 255, .5); border-radius: 20px; background: rgba(10, 14, 24, .72);
+  animation: twin-sway 9s ease-in-out infinite alternate;
+}
+.twin-sheet .part { position: relative; grid-column: 1 / -1; border-radius: 9px; transform-style: preserve-3d; border: 1.5px dashed rgba(125, 182, 255, .2); }
+.twin-sheet .tile { grid-column: auto; }
+.twin-sheet .part::before {
+  content: ''; position: absolute; inset: -1.5px; border-radius: inherit; border: 1.5px solid rgba(160, 200, 255, .9); background: rgba(125, 182, 255, .12);
+  opacity: 0; transform: translateZ(300px) rotateX(-50deg) scale(.6); transition: transform 1s cubic-bezier(.2, 1.35, .4, 1), opacity .4s, background-color .8s, border-color .8s;
+}
+.twin-sheet .part.in::before { opacity: 1; transform: translateZ(var(--up, 22px)); }
+.twin-sheet .hero { --up: 46px; --c: var(--c1); }
+.twin-sheet .tile { --up: 34px; --c: var(--c2); }
+.twin-sheet .tile + .tile { --c: var(--c4); }
+.twin-sheet .tile + .tile + .tile { --c: var(--c5); }
+.twin-sheet .bar { --c: var(--c3); }
+.twin-sheet .row { --up: 14px; --c: var(--c3); }
+.twin-sheet .dock { --up: 58px; --c: var(--c2); border-radius: 99px; }
+.twin-sheet .part.painted::before { background: var(--c); border-color: rgba(255, 255, 255, .45); }
+.twin-sheet .row.painted::before { opacity: .55; }
+.twin-sheet u { position: absolute; left: -4%; right: -4%; top: 0; height: 2px; background: var(--accent2); box-shadow: 0 0 18px 3px var(--accent2); transform: translateZ(64px); animation: twin-scan 3.2s ease-in-out infinite alternate; }
+.twin-sparks i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--c4); opacity: 0; animation: twin-spark 3.4s var(--wait) ease-in infinite; }
+.twin-sparks i:nth-child(3n) { background: var(--c2); }
+.twin-sparks i:nth-child(3n + 1) { background: var(--c5); }
+.twin-app-name { max-width: 88%; text-align: center; font: 600 clamp(1.35rem, 4.5vw, 1.9rem)/1.2 var(--font-display); }
+.twin-paints { display: flex; gap: .5rem; height: 20px; }
+.twin-paints i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .35); animation: twin-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.twin-meter { width: min(240px, 60vw); height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.twin-meter i { display: block; height: 100%; background: var(--accent2); transform: scaleX(0); transform-origin: left; transition: transform .8s; }
+/* Finished: the sheet turns to face the visitor and opens into the app */
+.twin-site.done { pointer-events: none; animation: twin-away .5s .45s both; }
+.twin-site.done .twin-sheet { animation: twin-face .95s cubic-bezier(.5, 0, .2, 1) both; }
+@keyframes twin-turn { to { transform: rotate(1turn); } }
+@keyframes twin-sway { from { transform: rotateX(50deg) rotateZ(-32deg); } to { transform: rotateX(40deg) rotateZ(-14deg); } }
+@keyframes twin-face { from { transform: rotateX(45deg) rotateZ(-22deg); } to { transform: scale(2.6); } }
+@keyframes twin-scan { from { top: 1%; } to { top: 99%; } }
+@keyframes twin-spark { from { opacity: 0; transform: rotate(var(--turn)) translateX(330px); } 25% { opacity: .9; } to { opacity: 0; transform: rotate(var(--turn)) translateX(30px) scale(.4); } }
+@keyframes twin-pop { from { transform: scale(0); } }
+@keyframes twin-away { to { opacity: 0; } }
+
 .twin-web { display: grid; gap: .5rem; }
 .twin-web a { color: var(--accent); font-size: .86rem; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .twin-web iframe { width: 100%; height: 62px; border: 0; color-scheme: normal; }
 @media (min-width: 1100px) { .twin-open .twin-studio { right: 420px; } }
 @media (max-width: 1099px) { .twin-studio { z-index: 1110; } }
-@media (max-width: 600px) { .twin-studio header button:not(:last-child) { display: none; } }
-@media (prefers-reduced-motion: reduce) { .twin-studio, .twin-studio.drawing header::after { animation: none; } .twin-code { transition: none; } }
+@media (max-width: 600px) { .twin-studio header .save { display: none; } .twin-studio header button { padding: 0 .75rem; } }
+@media (prefers-reduced-motion: reduce) { .twin-studio, .twin-studio.drawing header::after { animation: none; } .twin-site, .twin-site * { animation: none !important; transition: none !important; } .twin-sparks { display: none; } .twin-site.done { display: none; } }
