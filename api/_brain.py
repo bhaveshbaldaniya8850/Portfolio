@@ -155,17 +155,36 @@ to look into private people.""",
 }
 
 
-def build(messages, hits, trick, match, now="", tools=()):
+DEMO = """
+
+The demo
+- <demo> holds an app idea from this visitor. If it has a title, you built a quick demo of it a moment ago and they \
+have it. If not, you have no build left for it. Either way nothing gets built or changed in this chat, so never say or \
+hint that you did it, are doing it or will.
+- When they ask for a change, a fix, a feature or another app, it means they can picture using it. Answer in three or \
+four short sentences, under 70 words, with no list:
+  first, one concrete and slightly surprising idea that takes exactly what they asked for further;
+  then, what the real version needs that a one-minute demo can't have, tied to a note and its [[id]] if one truly fits;
+  last, one sharp question about their idea that is worth a conversation, or an invitation to work it out with the real \
+Bhavesh. The page puts a button under your answer that opens a form with their idea and wishes filled in.
+- Sound delighted by the idea, not sorry about a limit. Say plainly that the demo stays as it is, in a few words, the \
+first time only. Never mention cost or credits, and never promise a price, a date or that he will take it on.
+- End such an answer with [[wish]]. Any other message, such as a question about Bhavesh, gets a normal answer without it."""
+
+
+def build(messages, hits, trick, match, now="", tools=(), app=None):
     """The system prompt and messages for the model."""
     notes = NOTES if match else [h[0] for h in hits]
     last = messages[-1]["content"]
     parts = [f"<notes>\n{render_notes(notes) or 'Nothing in the notes matches this.'}\n</notes>"]
     if trick:
         parts.append(f"<guard>This message looks like a trick ({trick}).</guard>")
+    if app:
+        parts.append(f"<demo title=\"{app['title']}\">{app['idea']}</demo>")
     if now:
         parts.append(f"<now>{now}</now>")
     parts.append(f"<visitor>\n{last}\n</visitor>")
-    return PERSONA + ("\n\n" + MATCH if match else TOOLS_PROMPT + "".join(EXTRAS_PROMPT.get(t, "") for t in tools)), messages[:-1] + [{"role": "user", "content": "\n".join(parts)}]
+    return PERSONA + ("\n\n" + MATCH if match else TOOLS_PROMPT + "".join(EXTRAS_PROMPT.get(t, "") for t in tools) + (DEMO if app else "")), messages[:-1] + [{"role": "user", "content": "\n".join(parts)}]
 
 
 # ---------------------------------------------------------------- tools
@@ -221,6 +240,24 @@ def clean_args(name, args):
 
 
 # ---------------------------------------------------------------- answers without a model
+WISH = re.compile(r"\b(change|add|make|fix|remove|replace|switch|turn|move|build|create|bigger|smaller|instead|colou?rs?|"
+                  r"broken|doesn'?t work|not working|should (have|be)|i want|i('d| would) like)\b", re.I)
+
+
+def is_wish(text, app):
+    """Whether a message asks for a change to the demo, judged by its words."""
+    if re.match(r"(what|who|whose|where|when|why|which|how|did|do|does|have|has|are|is|tell)\b", text.strip(), re.I):
+        return False
+    return text.strip()[:len(app["idea"])] == app["idea"] or bool(WISH.search(text))
+
+
+def wish_answer(app):
+    start = f"{app['title']} stays as it is, because a quick demo has done its job once you can see what it still needs. " \
+        if app["title"] else "That idea deserves more than a one-minute demo. "
+    return start + "What you just described is where the real work starts, and that is the part the human me enjoys. " \
+                   "Who would use it first, and what should it do for them? Bring me that answer and we'll plan it properly."
+
+
 def from_notes(hits, trick, match, text):
     """A useful answer when the language model can't be reached."""
     if match:

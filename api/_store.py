@@ -1,14 +1,18 @@
-"""The private list of app ideas, kept in a private Vercel Blob store. Uses only the standard library.
+"""The private list of app ideas and the count of apps built, kept in a private Vercel Blob store.
+Uses only the standard library.
 
 Saving is on only when a store is connected to the project and IDEAS_PASSWORD is set, so that nothing is
 kept that Bhavesh could not read and delete. Vercel sets the store's own variables when it is connected.
 Each idea is one JSON file. Vercel deletes it KEEP_DAYS after its last change.
 """
+import hashlib
+import hmac
 import json
 import os
 import re
 import secrets
 import time
+from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -16,6 +20,7 @@ from urllib.request import Request, urlopen
 KEEP_DAYS = 60  # each 60 days started costs one more of the 2,000 free writes a month
 MIN_PASSWORD = 16
 API = "https://vercel.com/api/blob"
+INDIA = timezone(timedelta(hours=5, minutes=30))  # a day and a month start at midnight for Bhavesh
 KEY = re.compile(r"\d{13}-[0-9a-f]{32}")
 
 
@@ -36,6 +41,7 @@ class Store:
         self.token, self.store = token, store.removeprefix("store_")
         # Ideas typed on preview sites are our own tests, so they get a list of their own
         self.folder = "live/" if os.environ.get("VERCEL_ENV") == "production" else "test/"
+        self.counts = self.folder.replace("/", "-counts/")  # outside the list, so clearing it resets no limit
 
     def missing(self):
         """What still has to be set up in Vercel, in words. Empty when the list works."""
@@ -45,11 +51,15 @@ class Store:
     def ready(self):
         return not self.missing()
 
-    def _send(self, method, url, data=None, headers=None, timeout=6):
+    def _send(self, *args, **kwargs):
+        return self._open(*args, **kwargs)[0]
+
+    def _open(self, method, url, data=None, headers=None, timeout=6):
+        """The answer and its etag, which changes with every write."""
         request = Request(url, data, {"authorization": f"Bearer {self.token}", "x-api-version": "13",
                                       "x-vercel-blob-store-id": self.store, **(headers or {})}, method=method)
         with urlopen(request, timeout=timeout) as response:
-            return response.read()
+            return response.read(), response.headers.get("etag") or ""
 
     @staticmethod
     def new_key():
@@ -64,14 +74,38 @@ class Store:
 
     def read(self, key):
         """One idea, or None if it is gone."""
+        return self._read(f"{self.folder}{key}.json")[0]
+
+    def _read(self, name):
         try:
             # cache=0 skips Vercel's cache, which can be a minute behind
-            return json.loads(self._send(
-                "GET", f"https://{self.store.lower()}.private.blob.vercel-storage.com/{self.folder}{key}.json?cache=0"))
+            text, etag = self._open("GET", f"https://{self.store.lower()}.private.blob.vercel-storage.com/{name}?cache=0")
+            return json.loads(text), etag.removeprefix("W/")
         except HTTPError as e:
             if e.code == 404:
-                return None
+                return None, ""
             raise
+
+    def count(self, month, change):
+        """Change the month's count of apps. Two copies of the function can't both win: the store refuses a write
+        based on an old count, and then this reads it again. Returns what change returned."""
+        name = f"{self.counts}{month}.json"
+        for _ in range(5):
+            count, etag = self._read(name)
+            count = count or {}
+            answer = change(count)
+            if answer:  # refused, so there is nothing to write
+                return answer
+            try:
+                self._send("PUT", f"{API}/?{urlencode({'pathname': name})}", json.dumps(count).encode(),
+                           {"x-vercel-blob-access": "private", "x-add-random-suffix": "0", "x-content-type": "application/json",
+                            **({"x-allow-overwrite": "1", "x-if-match": etag} if etag else {"x-allow-overwrite": "0"})})
+                return answer
+            except HTTPError as e:
+                if e.code not in (400, 409, 412):
+                    raise
+                time.sleep(secrets.randbelow(200) / 1000)
+        raise RuntimeError("the count kept changing")
 
     def keys(self, limit=20, cursor=""):
         """A page of keys, newest first, and where the next page starts."""
@@ -83,6 +117,61 @@ class Store:
     def delete(self, keys):
         self._send("POST", f"{API}/delete", json.dumps({"urls": [f"{self.folder}{k}.json" for k in keys]}).encode(),
                    {"content-type": "application/json"})
+
+
+_memory = {}  # the count when no store is connected: each running copy of the function then has its own
+
+
+class Allowance:
+    """How many apps one visitor and all visitors together may have built. Counted in the store, so that a refresh,
+    a private window or another running copy of the function changes nothing."""
+    TRIES = 3  # builds one visitor may start a day, counting those that came to nothing
+
+    def __init__(self, store, address, limits):
+        """limits: (per visitor a day, overall a day, overall a month)"""
+        self.store, self.limits = store, limits
+        self.day = datetime.now(INDIA).strftime("%Y-%m-%d")
+        # The address itself is not kept: only a code made from it, which changes every day
+        self.who = hmac.new(password().encode() or b"-", f"{self.day} {address}".encode(), hashlib.sha256).hexdigest()[:16]
+
+    def _count(self, change):
+        def run(count):
+            if count.get("day") != self.day:
+                count.update(day=self.day, today=0, who={})
+            return change(count, count["who"].setdefault(self.who, {"tries": 0, "built": 0}))
+        if self.store.ready():
+            return self.store.count(self.day[:7], run)
+        return run(_memory.setdefault(self.day[:7], {}))
+
+    def claim(self):
+        """Take one build before it starts. Returns "" or whose allowance is used up: visitor, day or month."""
+        each, daily, monthly = self.limits
+
+        def change(count, mine):
+            if mine["built"] >= each or mine["tries"] >= max(each, self.TRIES):
+                return "visitor"
+            if count["today"] >= daily:
+                return "day"
+            # The second part keeps ideas that are turned down from using up the store's free writes
+            if count.get("month", 0) >= monthly or count.get("starts", 0) >= monthly * 5:
+                return "month"
+            mine["built"] += 1
+            mine["tries"] += 1
+            count["today"] += 1
+            count["month"] = count.get("month", 0) + 1
+            count["starts"] = count.get("starts", 0) + 1
+            return ""
+        return self._count(change)
+
+    def give_back(self, unspent):
+        """Nothing was built, so the visitor may try again. unspent: it cost next to nothing either."""
+        def change(count, mine):
+            mine["built"] = max(0, mine["built"] - 1)
+            if unspent:
+                count["today"] = max(0, count["today"] - 1)
+                count["month"] = max(0, count.get("month", 0) - 1)
+            return ""
+        self._count(change)
 
 
 def find_page(text):

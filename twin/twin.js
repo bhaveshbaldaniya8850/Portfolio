@@ -24,7 +24,8 @@
   let extras = false;  // whether the app builder is switched on
   let saves = 0;       // for how many days app ideas are kept for Bhavesh, or 0 if they are not
   let mode = '';       // what the box expects: a question, or one of MODES
-  let app = null;      // the app being built: {idea, changes, html, title}
+  let app = null;      // the visitor's app or idea: {idea, title, html, key, wishes}
+  try { app = JSON.parse(sessionStorage.getItem('twin-app')); } catch {} // a refresh keeps it, a closed tab doesn't
   let spot = null, spotTimer = 0, spotButton = null;
 
   // ------------------------------------------------------------ build the panel
@@ -51,23 +52,22 @@
     core.replaceWith(door);
   }
 
-  const CHANGES = 2;   // then it is time to talk to the real Bhavesh
   const MODES = {
     '': ['Ask about my work', 'Ask', 600],
     match: ['Paste the job post', 'Match', 6000],
     build: ['Describe your app idea', 'Build', 400],
-    change: ['What should I change?', 'Change', 400],
   };
   function setMode(to) {
     mode = to;
-    const [words, verb, most] = MODES[mode];
+    const [usual, verb, most] = MODES[mode];
+    const words = !mode && app?.html ? 'Ask for a change' : usual;
     form.classList.toggle('match', mode === 'match');
     box.maxLength = most;
     box.placeholder = words;
     box.setAttribute('aria-label', words);
     go.textContent = verb;
     const notice = 'Gemini can be wrong. ' + (paid ? 'Please leave out private details.' : 'Google may read and use what you type.') +
-      (saves ? ` App ideas and the apps made are saved for Bhavesh for ${saves} days.` : '');
+      (saves ? ` App ideas, wishes and the apps made are saved for Bhavesh for ${saves} days.` : '');
     hint.replaceChildren(...(mode ? [notice + ' ', el('button', { type: 'button', onclick: () => { setMode(''); box.focus(); } }, 'Back to questions')] : [notice]));
     box.style.height = '';
     box.style.overflowY = '';
@@ -84,7 +84,9 @@
         extras = d.extras === true;
         saves = Number(d.saves) || 0;
         setMode(mode);
-        if (extras) log.querySelector('.twin-starts')?.prepend(el('button', { type: 'button', className: 'star', onclick: () => { setMode('build'); box.focus(); } }, 'Build me an app'));
+        if (extras) log.querySelector('.twin-starts')?.prepend(app?.html
+          ? el('button', { type: 'button', className: 'star', onclick: showApp }, 'Show my app')
+          : el('button', { type: 'button', className: 'star', onclick: () => { setMode('build'); box.focus(); } }, 'Build me an app'));
       }).catch(() => {});
     }
     if (wide.matches) box.focus({ preventScroll: true }); else shut.focus({ preventScroll: true });
@@ -136,7 +138,7 @@
     e.preventDefault();
     const text = box.value.trim();
     if (!text || busy) return;
-    if (mode === 'build') make(text); else if (mode === 'change' && app) make(app.idea, text); else ask(text, mode === 'match');
+    if (mode === 'build') make(text); else ask(text, mode === 'match');
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -145,7 +147,7 @@
 
   // Read a reply line by line as it arrives
   async function eachEvent(res, use) {
-    if (!res.ok) throw Object.assign(new Error('refused'), { say: (await res.json().catch(() => ({}))).error });
+    if (!res.ok) throw Object.assign(new Error('refused'), { ...await res.json().then(d => ({ say: d.error, full: d.full }), () => ({})) });
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     for (let rest = ''; ;) {
       const { value, done } = await reader.read();
@@ -158,15 +160,15 @@
   }
   const post = body => fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-  async function ask(text, asMatch = false) {
+  async function ask(text, asMatch = false, bubble = true) {
     if (busy) return;
     busy = true;
     go.disabled = true;
     panel.classList.add('busy');
     box.value = '';
     setMode('');
-    lastAsked = el('p', { className: 'twin-q' }, asMatch ? 'How well do you match this job?\n' + text.slice(0, 110).trim() + (text.length > 110 ? '\u2026' : '') : text);
-    log.append(lastAsked);
+    if (bubble) lastAsked = el('p', { className: 'twin-q' }, asMatch ? 'How well do you match this job?\n' + text.slice(0, 110).trim() + (text.length > 110 ? '\u2026' : '') : text);
+    if (bubble) log.append(lastAsked);
 
     const summary = el('summary', {}, 'Thinking');
     const steps = el('ol');
@@ -201,7 +203,7 @@
     try {
       const res = await post(asMatch
         ? { mode: 'match', messages: [{ role: 'user', content: text }] }
-        : { offset: -new Date().getTimezoneOffset(), messages: [...messages, { role: 'user', content: text }].slice(-8) });
+        : { offset: -new Date().getTimezoneOffset(), app: app ? { idea: app.idea, title: app.title } : undefined, key: app?.key, told: saves > 0, messages: [...messages, { role: 'user', content: text }].slice(-8) });
       await eachEvent(res, m => {
         if (m.t === 'guard') {
           steps.append(m.trick
@@ -240,7 +242,7 @@
       if (asMatch) lastMatch = raw.replace(/\s*\[\[[a-z]+\]\]/g, '');
       else messages.push({ role: 'user', content: text }, { role: 'assistant', content: web ? '(I answered this from a web search.)' : raw });
       if (web) proof.replaceWith(webSources(web));
-      if (done) finish(turn, summary, done, asMatch, count, tool, web);
+      if (done) finish(turn, summary, done, asMatch, count, tool, web, text);
       else answer.after(el('p', { className: 'soft' }, 'I lost my connection there. You can ask again.'));
     } catch (e) {
       trace.remove();
@@ -255,20 +257,33 @@
     }
   }
 
-  function finish(turn, summary, d, asMatch, count, tool, web) {
+  function finish(turn, summary, d, asMatch, count, tool, web, text) {
     const bits = [asMatch ? 'all notes' : count === 1 ? '1 note' : count + ' notes', (d.ms / 1000).toFixed(1) + ' s'];
     if (d.tokens) bits.push(d.tokens.toLocaleString() + ' tokens');
     if (tool) bits.push('1 tool');
     if (web) bits.push('web search');
     summary.textContent = bits.join(', ');
     if (tool?.name === 'build_app') {
-      if (tool.args.idea) queueMicrotask(() => setTimeout(() => make(tool.args.idea.slice(0, 400), '', false)));
+      if (tool.args.idea) queueMicrotask(() => setTimeout(() => make(tool.args.idea.slice(0, 400), false)));
       else { setMode('build'); box.focus(); }
       return;
     }
-    if (tool) return addTool(tool.name, tool.args);
-    if (!d.live) turn.append(el('p', { className: 'soft' }, 'My language model is resting, so this came straight from my notes.'));
+    if (d.wish && app) {
+      if (text !== app.idea) app.wishes = [...app.wishes, text.slice(0, 300)].slice(-5);
+      keepApp();
+    }
+    if (tool) return tool.name === 'request_call' && app ? connect(tool.args) : addTool(tool.name, tool.args);
+    if (!d.live && !d.wish) turn.append(el('p', { className: 'soft' }, 'My language model is resting, so this came straight from my notes.'));
     const next = el('div', { className: 'twin-next' });
+    if (d.wish && app) {
+      next.append(el('button', { type: 'button', className: 'star', onclick: () => connect() }, 'Let\u2019s build the real one'));
+      if (app.html) next.append(el('button', { type: 'button', onclick: showApp }, 'Show my app'));
+      turn.append(next);
+      // Someone with a second wish means it: have the form ready
+      if (app.wishes.length > 1) connect();
+      else if (nearEnd()) toEnd();
+      return;
+    }
     const asked = messages.map(m => m.content);
     for (const n of d.next.filter(n => !asked.includes(n.ask)).slice(0, 1)) next.append(el('button', { type: 'button', onclick: () => ask(n.ask) }, n.ask));
     next.append(el('button', { type: 'button', onclick: () => addTool('request_call') }, 'Request a call'),
@@ -294,27 +309,36 @@
   }
 
   // ------------------------------------------------------------ build an app, live
-  const studio = twinStudio(el, () => { if (app && !panel.hidden) box.focus({ preventScroll: true }); });
+  const studio = twinStudio(el, () => { if (app && !panel.hidden && wide.matches) box.focus({ preventScroll: true }); },
+    () => { if (panel.hidden) open(); if (!wide.matches) studio.hide(); connect(); });
   const page = raw => {
     const from = raw.search(/<!doctype html|<html/i);
     const to = raw.toLowerCase().lastIndexOf('</html>');
     return from < 0 ? '' : raw.slice(from, to < 0 ? undefined : to + 7);
   };
   const about = () => 'App idea: ' + app.idea + (app.title ? `\nYour AI twin made me a quick demo called "${app.title}".` : '') +
-    (app.changes.length ? '\nI also asked for:\n' + app.changes.map(c => '- ' + c).join('\n') : '') + '\n\nI would like to talk about building it properly.';
-  const connect = () => addTool('request_call', { topic: about() });
+    (app.wishes.length ? '\nIn the real one I also want:\n' + app.wishes.map(w => '- ' + w).join('\n') : '') + '\n\nI would like to talk about building it properly.';
+  let callForm = null;
+  // Opens the request form once. After that it goes back to the same one, so nothing typed into it is lost.
+  function connect(args = {}) {
+    if (!callForm?.isConnected) { callForm = addTool('request_call', { ...args, topic: about() }); callForm.filled = about(); return; }
+    const topic = callForm.querySelector('[name=topic]');
+    if (topic.value === callForm.filled) topic.value = callForm.filled = about();
+    log.append(callForm);
+    reach(callForm);
+  }
   const credit = () => 'A demo by Bhavesh\u2019s AI twin. ' + (saves ? 'Only you and Bhavesh can see it.' : 'Only you can see it.');
+  const keepApp = () => { try { sessionStorage.setItem('twin-app', JSON.stringify(app)); } catch {} };
+  const showApp = () => studio.show(app.html, app.title, credit());
 
-  async function make(idea, change = '', bubble = true) {
+  async function make(idea, bubble = true) {
     if (busy) return;
     busy = true;
     go.disabled = true;
     panel.classList.add('busy');
     box.value = '';
-    const before = change ? app : null;
-    if (!change) app = null;
     setMode('');
-    if (bubble) { lastAsked = el('p', { className: 'twin-q' }, change || idea); log.append(lastAsked); }
+    if (bubble) { lastAsked = el('p', { className: 'twin-q' }, idea); log.append(lastAsked); }
     const summary = el('summary', {}, 'Reading the idea');
     const steps = el('ol');
     const trace = el('details', { className: 'twin-trace', open: true }, summary, steps);
@@ -324,65 +348,65 @@
     log.append(turn);
     toEnd();
 
-    const button = (words, run) => next.append(el('button', { type: 'button', onclick: run }, words));
+    const button = (words, run, className = '') => next.append(el('button', { type: 'button', className, onclick: run }, words));
     const STEPS = [[/<style/i, 'Choosing the look'], [/<body/i, 'Laying out the page'], [/<script/i, 'Making it work'], [/<\/html>/i, 'Finishing touches']];
-    let raw = '', done = null, reached = 0, paint = null;
+    let raw = '', done = null, reached = 0, paint = null, full = '';
     const take = text => {
       raw += text;
       const html = page(raw);
       if (!html) return;
-      paint ||= studio.start(change ? before.title : 'Your app');
+      paint ||= studio.start();
       paint(html);
       while (reached < STEPS.length && STEPS[reached][0].test(html)) {
+        summary.textContent = 'Building';
         steps.append(el('li', { className: 'clear' }, STEPS[reached][1]));
         studio.say(STEPS[reached++][1]);
         toEnd();
       }
-      summary.textContent = `Writing, ${html.split('\n').length} lines`;
     };
-    const finished = (html, ms) => { summary.textContent = `${html.split('\n').length} lines, ${(ms / 1000).toFixed(0)} s`; trace.open = false; };
+    const finished = ms => { summary.textContent = `Built in ${(ms / 1000).toFixed(0)} seconds`; trace.open = false; };
 
     try {
-      await eachEvent(await post({ mode: 'build', idea, change, html: before?.html, told: saves > 0, key: before?.key }), m => {
-        if (m.t === 'text') take(m.text); else if (m.t === 'done') done = m;
+      await eachEvent(await post({ mode: 'build', idea, told: saves > 0 }), m => {
+        if (m.t === 'start') paint = studio.start(); else if (m.t === 'text') take(m.text); else if (m.t === 'done') done = m;
       });
       const html = page(raw);
       if (!html && done?.live && raw.trim()) {
         // It declined, in its own words
         trace.remove();
+        studio.hide();
         answer.textContent = raw.trim().slice(0, 400);
-        app = before;
         if (extras) button('Try another idea', () => { setMode('build'); box.focus(); });
       } else if (html && done?.live && /<\/html>$/i.test(html)) {
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        app = { idea, html, key: done.key, changes: change ? [...before.changes, change] : [], title: (doc.title || 'Your app').trim().slice(0, 60) };
-        finished(html, done.ms);
-        const left = CHANGES - app.changes.length;
-        studio.show(html, app.title, credit(), !left);
-        messages.push({ role: 'user', content: change ? 'Change the app: ' + change : 'Build me an app: ' + idea },
-          { role: 'assistant', content: `(I ${change ? 'changed' : 'built'} a small demo app called "${app.title}" and showed it.)` });
+        app = { idea, html, key: done.key, wishes: [], title: (doc.title || 'Your app').trim().slice(0, 60) };
+        callForm = null;
+        keepApp();
+        finished(done.ms);
+        showApp();
+        messages.push({ role: 'user', content: 'Build me an app: ' + idea },
+          { role: 'assistant', content: `(I built a small demo app called "${app.title}" and showed it.)` });
         const note = doc.querySelector('meta[name="note"]')?.content.trim().slice(0, 240) || '';
-        answer.textContent = !change ? `${note} Meet ${app.title}. Go on, try it. Then tell me what to change.`.trim()
-          : left ? 'Done. I have one more change in me. If this is something you really want, the real me would love to build it with you.'
-            : 'That\u2019s where a quick demo ends and real work begins. Let\u2019s get connected on this one. Your idea is already in the form.';
-        if (left) setMode('change');
-        button('Show the app', () => studio.reveal());
-        if (!left) connect(); else button('Let\u2019s get connected', connect);
+        answer.textContent = `${note} Meet ${app.title}. Go on, try it. If it were real, what would you want it to do next?`.trim();
+        const start = log.querySelector('.twin-starts .star');
+        if (start) { start.textContent = 'Show my app'; start.onclick = showApp; }
+        setMode('');
+        button('Let\u2019s build the real one', () => connect(), 'star');
+        button('Show my app', showApp);
       } else throw new Error('unfinished');
     } catch (e) {
-      app = before;
-      if (before) {
-        studio.show(before.html, before.title, credit());
-        trace.remove();
-        answer.textContent = e.say || 'That change didn\u2019t work out, so I put your app back as it was. You can ask again.';
-        if (!e.say) setMode('change');
-        const kept = app;
-        button('Let\u2019s get connected', () => { app = kept; connect(); });
+      if (e.full) {
+        // No build left: the twin talks about the idea instead, below
+        full = e.full;
+        turn.remove();
+        if (app?.html) app.wishes = [...app.wishes, 'Another app: ' + idea.slice(0, 280)].slice(-5);
+        else app = { idea, html: '', title: '', wishes: [] };
+        keepApp();
       } else {
-        app = { idea, changes: [], html: '', title: '' };
-        if (e.say) { trace.remove(); studio.hide(); answer.textContent = e.say; } else await sample(answer, take, () => { raw = ''; reached = 0; paint = null; steps.replaceChildren(); }, finished);
-        const wish = app;
-        button('Let\u2019s get connected', () => { app = wish; connect(); });
+        const wish = { idea, html: '', title: '', wishes: [] };
+        if (e.say) { trace.remove(); studio.hide(); answer.textContent = e.say; }
+        else await sample(answer, take, () => { raw = ''; reached = 0; paint = null; steps.replaceChildren(); }, finished);
+        button('Let\u2019s get connected', () => { if (!app) app = wish; connect(); });
       }
     } finally {
       busy = false;
@@ -390,6 +414,7 @@
       panel.classList.remove('busy');
       toEnd();
     }
+    if (full) await ask(idea, false, !bubble);
   }
 
   // When the model can't be reached, show one that is ready, and say that it is
@@ -403,7 +428,7 @@
       take(html.slice(i, i + 110));
       await new Promise(r => setTimeout(r, calm.matches ? 0 : 55));
     }
-    finished(html, Date.now() - began);
+    finished(Date.now() - began);
     studio.show(html, 'Campfire Split', 'A sample prepared earlier, not your idea.');
   }
 
@@ -425,12 +450,15 @@
     match_job: () => el('button', { type: 'button', className: 'twin-do', onclick: () => { setMode('match'); box.focus(); } }, 'Paste a job description'),
     start_tour: () => el('button', { type: 'button', className: 'twin-do', onclick: () => tour(0) }, 'Start the tour'),
   };
+  // Scroll the chat only: scrollIntoView would also move the page
+  function reach(card) {
+    const top = card.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 16;
+    log.scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
+  }
   function addTool(name, args = {}) {
     const card = TOOLS[name](args);
     log.append(card);
-    // Scroll the chat only: scrollIntoView would also move the page
-    const top = card.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 16;
-    log.scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
+    reach(card);
     return card;
   }
 

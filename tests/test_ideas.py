@@ -26,9 +26,10 @@ ON = {"IDEAS_PASSWORD": WORD, "BLOB_READ_WRITE_TOKEN": "vercel_blob_rw_StOre1_se
 class Ideas(unittest.TestCase):
     def setUp(self):
         chat._seen.clear()
+        _store._memory.clear()
         ideas._wrong.clear()
         self.blob = FakeBlob()
-        for p in (mock.patch.dict(os.environ, ON), mock.patch.object(_store, "urlopen", self.blob.urlopen)):
+        for p in (mock.patch.dict(os.environ, {**ON, "TWIN_BUILDS": "20,20,20"}), mock.patch.object(_store, "urlopen", self.blob.urlopen)):
             p.start()
             self.addCleanup(p.stop)
         os.environ.pop("BLOB_STORE_ID", None)
@@ -57,6 +58,25 @@ class Ideas(unittest.TestCase):
             status, text = self.call("chat", "POST", body={"mode": "build", "idea": idea, "told": told, **extra})
         return json.loads(text.splitlines()[-1])
 
+    def wish(self, text, reply, title="Tip Pal", **extra):
+        self.sent = []
+
+        def gemini(request, timeout):
+            self.sent.append(request.data.decode())
+            return io.BytesIO(b"data: " + json.dumps({"candidates": [
+                {"content": {"parts": [{"text": reply}]}, "finishReason": "STOP"}]}).encode() + b"\n")
+        with mock.patch.object(chat, "urlopen", gemini):
+            text = self.call("chat", "POST", body={"messages": [{"role": "user", "content": text}], "told": True,
+                                                   "app": {"idea": "a tip splitter", "title": title}, **extra})[1]
+        return [json.loads(line) for line in text.splitlines()]
+
+    def kept(self):
+        return {n: json.loads(f) for n, f in self.blob.files.items() if n.startswith("live/")}
+
+    def count(self):
+        [found] = [json.loads(f) for n, f in self.blob.files.items() if n.startswith("live-counts/")]
+        return found
+
     def sign_in(self):
         self.assertEqual(self.call("ideas", "POST", body={"password": WORD})[0], 200)
         return {"cookie": self.cookie.split(";")[0]}
@@ -64,21 +84,77 @@ class Ideas(unittest.TestCase):
     def listed(self, **headers):
         return json.loads(self.call("ideas", "GET", **headers)[1])["ideas"]
 
-    def test_an_idea_and_its_changes_become_one_entry(self):
+    def test_an_idea_and_its_wishes_become_one_entry(self):
         done = self.make("a tip splitter, mail jo@acme.com or +91 98765 43210")
         self.assertTrue(done["live"])
-        better = PAGE.replace("hi", "blue")
-        self.assertEqual(self.make(reply=better, html=PAGE, change="make it blue", key=done["key"])["key"], done["key"])
-        self.make(reply="", reason="SAFETY", html=better, change="worse", key=done["key"])
+        events = self.wish("make it blue", "Blue like dusk? [[wish]]", key=done["key"])
+        self.assertTrue(events[-1]["wish"])
+        self.assertNotIn("tool", [e["t"] for e in events])
+        self.assertEqual(len(self.sent), 1)  # one short answer, and no build
+        self.assertNotIn("build_app", self.sent[0])
+        self.assertFalse(self.wish("where did you study?", "At TEC. [[education]]", key=done["key"])[-1]["wish"])
         me = self.sign_in()
         [idea] = self.listed(**me)
         self.assertEqual((idea["idea"], idea["title"], idea["outcome"], idea["app"]),
                          ("a tip splitter, mail [email] or [phone]", "Tip Pal", "built", True))
-        self.assertEqual(idea["changes"], [{"text": "make it blue", "outcome": "built"}, {"text": "worse", "outcome": "failed"}])
+        self.assertEqual(idea["changes"], [{"text": "make it blue", "outcome": "asked"}])
         self.assertNotIn("html", idea)
-        self.assertEqual(json.loads(self.call("ideas", "GET", f"?key={idea['key']}", **me)[1])["html"], better)
-        put = next(r for r in self.blob.requests if r.get_method() == "PUT")
+        self.assertEqual(json.loads(self.call("ideas", "GET", f"?key={idea['key']}", **me)[1])["html"], PAGE)
+        put = next(r for r in self.blob.requests if r.get_method() == "PUT" and "live%2F" in r.full_url)
         self.assertEqual((put.get_header("X-vercel-blob-access"), put.get_header("X-ttl-days")), ("private", "60"))
+
+    def test_a_finished_app_is_never_built_again(self):
+        for extra in ({"html": PAGE, "change": "blue"}, {"change": "blue"}, {"html": PAGE}):
+            self.assertIn("error", self.make(**extra))
+        self.assertEqual(self.blob.files, {})
+
+    def test_wishes_are_answered_without_a_model(self):
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            events = self.wish("make the buttons bigger", "")
+            self.assertIn("Tip Pal stays as it is", "".join(e.get("text", "") for e in events))
+            self.assertTrue(events[-1]["wish"])
+            self.assertFalse(self.wish("What did you build with MCP?", "")[-1]["wish"])
+            self.assertTrue(self.wish("a tip splitter", "", title="")[-1]["wish"])
+
+    def test_one_app_each_however_often_they_come_back(self):
+        with mock.patch.dict(os.environ, {"TWIN_BUILDS": "1,3,4"}):
+            build = self.call_build
+            self.assertEqual(build("2001:db8:1:2::1"), "")
+            chat._seen.clear()  # as if another copy of the function answered
+            _store._memory.clear()
+            self.assertEqual(build("2001:db8:1:2::1"), "visitor")
+            self.assertEqual(build("2001:db8:1:2:9::7"), "visitor")  # the same connection, another address
+            self.assertEqual([build(f"10.0.0.{n}") for n in range(3)], ["", "", "day"])
+            self.assertNotIn("2001:db8", json.dumps(self.count()))
+            with mock.patch.object(_store, "datetime") as clock:
+                clock.now.return_value.strftime.return_value = self.count()["day"][:8] + "00"  # another day, the same month
+                self.assertEqual([build(f"10.0.0.{n}") for n in range(3)], ["", "month", "month"])
+
+    def call_build(self, ip, reply=PAGE, reason="STOP"):
+        call = self.call
+        with mock.patch.object(self, "call", lambda *a, **k: call(*a, **k, **{"x-real-ip": ip})):
+            return self.make(reply=reply, reason=reason).get("full", "")
+
+    def test_a_build_that_came_to_nothing_can_be_tried_again(self):
+        with mock.patch.dict(os.environ, {"TWIN_BUILDS": "1,9,9"}):
+            self.assertEqual(self.call_build("1.1.1.1", "I'd rather not."), "")
+            self.assertEqual((self.count()["month"], self.count()["starts"]), (0, 1))
+            self.assertEqual(self.call_build("1.1.1.1", "<html>", "MAX_TOKENS"), "")  # this one cost money
+            self.assertEqual(self.count()["month"], 1)
+            self.assertEqual([self.call_build("1.1.1.1") for _ in range(2)], ["", "visitor"])
+            self.assertEqual([self.call_build("2.2.2.2", "No.") for _ in range(4)], ["", "", "", "visitor"])
+
+    def test_two_at_once_cannot_take_the_last_build(self):
+        from concurrent.futures import ThreadPoolExecutor
+        store = _store.Store({})
+        with ThreadPoolExecutor(4) as pool:
+            got = list(pool.map(lambda n: _store.Allowance(store, str(n), (1, 2, 9)).claim(), range(4)))
+        self.assertEqual(sorted(got), ["", "", "day", "day"])
+
+    def test_clearing_the_list_does_not_reset_the_count(self):
+        self.make()
+        self.call("ideas", "DELETE", "?all=1", **self.sign_in())
+        self.assertEqual((self.kept(), self.count()["month"]), ({}, 1))
 
     def test_what_is_kept_when_no_app_is_made(self):
         for idea, reply, reason, want in (("bank login", "I can't build that.", "STOP", "declined"),
@@ -86,7 +162,7 @@ class Ideas(unittest.TestCase):
             self.make(idea, reply, reason)
             newest = self.listed(**self.sign_in())
             self.assertIn((idea, want, False), [(i["idea"], i["outcome"], i["app"]) for i in newest])
-        with mock.patch.dict(chat.EXTRA_LIMITS, build=(0, 0)):
+        with mock.patch.dict(os.environ, {"TWIN_BUILDS": "0,0,0"}):
             self.make("one too many")
         self.assertIn(("one too many", "limit"), [(i["idea"], i["outcome"]) for i in self.listed(**self.sign_in())])
 
@@ -101,27 +177,28 @@ class Ideas(unittest.TestCase):
                 status, text = self.call("ideas", "GET")
                 self.assertEqual((status, "IDEAS_PASSWORD" in text, "Blob store" in text),
                                  (503, "IDEAS_PASSWORD" in off, "BLOB_READ_WRITE_TOKEN" in off))
-        self.assertEqual(self.blob.files, {})
+        self.assertEqual(self.kept(), {})
         self.assertEqual(json.loads(self.call("chat", "GET")[1])["saves"], 60)
 
-    def test_a_broken_store_does_not_break_the_app(self):
+    def test_a_broken_store_builds_nothing_but_the_twin_still_talks(self):
         self.blob.down = True
-        done = self.make()
-        self.assertEqual((done["live"], done["key"]), (True, None))
+        self.assertEqual(self.make()["full"], "count")  # no count, no limit
+        self.assertTrue(self.wish("make it blue", "Lovely. [[wish]]")[-1]["wish"])
         self.assertEqual(self.call("ideas", "GET", **self.sign_in())[0], 502)
 
     def test_saving_stops_before_the_free_plan_runs_out(self):
         with mock.patch.dict(chat.EXTRA_LIMITS, save=(2, 25)):
             for _ in range(4):
                 self.make()
-        self.assertEqual(len(self.blob.files), 2)
+        self.assertEqual(len(self.kept()), 2)
 
     def test_a_visitor_cannot_choose_where_to_write(self):
         key = self.make()["key"]
         for bad in ("../../x", key + "/../y", 5, "0" * 13 + "-" + "f" * 32):
             chat._seen.clear()  # this is about keys, not about the daily limits
-            self.assertNotEqual(self.make(html=PAGE, change="x", key=bad)["key"], bad)
-        self.assertTrue(all(_store.KEY.fullmatch(n[5:-5]) and n.startswith("live/") for n in self.blob.files))
+            self.wish("make it blue", "Sure. [[wish]]", key=bad)
+        self.assertEqual(len(self.kept()), 5)
+        self.assertTrue(all(_store.KEY.fullmatch(n[5:-5]) for n in self.kept()))
 
     def test_only_bhavesh_gets_in(self):
         key = self.make()["key"]
@@ -137,7 +214,7 @@ class Ideas(unittest.TestCase):
         self.assertEqual(self.call("ideas", "GET", "?key=../x", **me)[0], 400)
         with mock.patch.dict(os.environ, IDEAS_PASSWORD="another long password"):
             self.assertEqual(self.call("ideas", "GET", **me)[0], 401)
-        self.assertEqual(len(self.blob.files), 1)
+        self.assertEqual(len(self.kept()), 1)
 
     def test_guessing_is_slowed_down(self):
         codes = [self.call("ideas", "POST", body={"password": "guess"})[0] for _ in range(9)]
